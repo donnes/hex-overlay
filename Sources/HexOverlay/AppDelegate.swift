@@ -1,0 +1,114 @@
+import AppKit
+import Carbon.HIToolbox
+import HexOverlayCore
+import SwiftUI
+
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    private let coordinator = Coordinator()
+    private var panel: OverlayPanel?
+    private var settingsWindow: NSWindow?
+    private var statusItem: NSStatusItem?
+    private var hotKeys: [HotKey] = []
+    private var runTask: Task<Void, Never>?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.mainMenu = mainMenu()
+        let panel = OverlayPanel(coordinator: coordinator, openSettings: { [weak self] in self?.showSettings() }) {
+            [coordinator] position in coordinator.update { $0.position = position }
+        }
+        panel.orderFrontRegardless()
+        self.panel = panel
+        coordinator.configDidChange = { [weak panel] config in panel?.apply(config) }
+
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.button?.setAccessibilityLabel("Hex Overlay")
+        let menu = NSMenu()
+        menu.delegate = self
+        item.menu = menu
+        statusItem = item
+        showListening()
+
+        hotKeys = [
+            HotKey(keyCode: kVK_Space, modifiers: controlKey | optionKey) { [coordinator] in coordinator.ask(.suggest) },
+            HotKey(keyCode: kVK_ANSI_O, modifiers: controlKey | optionKey) { [weak self] in self?.toggleOverlay() },
+        ]
+        runTask = Task { await coordinator.run() }
+    }
+
+    /// Fills the menu bar glyph while Hex is recording a meeting.
+    private func showListening() {
+        let listening = withObservationTracking { coordinator.meeting != nil } onChange: { [weak self] in
+            Task { @MainActor in self?.showListening() }
+        }
+        statusItem?.button?.image = listening ? StatusIcon.listening : StatusIcon.idle
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        runTask?.cancel()
+        coordinator.shutdown()
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        let visible = panel?.isVisible ?? false
+        let toggle = menu.addItem(withTitle: visible ? "Hide Overlay" : "Show Overlay", action: #selector(toggleOverlay), keyEquivalent: "o")
+        toggle.keyEquivalentModifierMask = [.control, .option]
+        let suggest = menu.addItem(withTitle: "Suggest Now", action: #selector(suggestNow), keyEquivalent: " ")
+        suggest.keyEquivalentModifierMask = [.control, .option]
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Quit Hex Overlay", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        for item in menu.items where item.action != #selector(NSApplication.terminate(_:)) { item.target = self }
+    }
+
+    @objc private func toggleOverlay() {
+        guard let panel else { return }
+        if panel.isVisible { panel.orderOut(nil) } else { panel.orderFrontRegardless() }
+    }
+
+    @objc private func suggestNow() {
+        coordinator.ask(.suggest)
+    }
+
+    @objc private func showSettings() {
+        let window = settingsWindow ?? makeSettingsWindow()
+        settingsWindow = window
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    private func makeSettingsWindow() -> NSWindow {
+        let window = NSWindow()
+        let host = NSHostingController(rootView: SettingsView(coordinator: coordinator) { [weak window] in window?.title = $0 })
+        host.sceneBridgingOptions = [.toolbars]
+        window.contentViewController = host
+        window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+        window.toolbarStyle = .unified
+        window.setContentSize(NSSize(width: 820, height: 600))
+        window.contentMinSize = NSSize(width: 680, height: 420)
+        window.isReleasedWhenClosed = false
+        window.center()
+        return window
+    }
+
+    /// Menu bar apps have no menu bar, but its key equivalents still route ⌘C, ⌘V and ⌘W while Settings is open.
+    private func mainMenu() -> NSMenu {
+        let main = NSMenu()
+        let app = NSMenu()
+        app.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",").target = self
+        app.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        app.addItem(withTitle: "Quit Hex Overlay", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        main.addItem(withTitle: "Hex Overlay", action: nil, keyEquivalent: "").submenu = app
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
+        edit.addItem(.separator())
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        main.addItem(withTitle: "Edit", action: nil, keyEquivalent: "").submenu = edit
+        return main
+    }
+}
