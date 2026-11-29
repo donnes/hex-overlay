@@ -1,0 +1,62 @@
+# Hex Overlay
+
+A macOS overlay that suggests what to say during a call. It reads the live transcript of a meeting Hex is recording, sends the other side's questions to several AI agents in parallel, and shows their answers in a small floating panel that stays out of screen shares.
+
+The agents run on your own subscriptions through the [Agent Client Protocol](https://agentclientprotocol.com): Claude and Codex out of the box, plus Antigravity, Grok, Gemini CLI, GitHub Copilot, Cursor or any other ACP command.
+
+## Requirements
+
+- macOS 26 and Xcode 26 (Swift 6.2 or later)
+- Hex, installed at `/Applications/Hex.app`, with meeting recording turned on
+- Node.js, for the `npx` launchers of the Claude and Codex adapters
+- A signed-in CLI for each agent you want to use, such as `claude` for Claude and `codex login` for Codex
+
+API keys like `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` are removed from the agents' environment, so they use your subscription login instead of billing an API key.
+
+## Build and run
+
+```sh
+git clone git@github.com:donnes/hex-overlay.git
+cd hex-overlay
+scripts/build-app.sh
+open build/HexOverlay.app
+```
+
+`scripts/build-app.sh debug` builds a debug version. To keep the app, copy `build/HexOverlay.app` into `/Applications`.
+
+The app lives in the menu bar. On first launch it writes a config with your first name and Claude and Codex enabled.
+
+## Set up
+
+Open Settings from the menu bar icon or the gear on the overlay.
+
+1. **General:** check your name and add a short About You. The overlay uses your name to spot questions meant for you.
+2. **Providers:** run Test on each provider to check that it starts and is signed in. Pick a model and reasoning level, or add another provider under Add Provider.
+3. **Knowledge Base:** pick an instruction preset such as Engineering Interview, add your own instructions, and drop in files or folders (text and PDF) the agents should know, like your resume or notes about the company.
+
+## Use it
+
+Start recording a meeting in Hex. The overlay picks it up, primes every enabled agent with your profile and knowledge, and suggests an answer whenever the other side asks a question.
+
+| Shortcut | Action |
+| --- | --- |
+| ⌃⌥Space | Suggest something to say now |
+| ⌃⌥O | Show or hide the overlay |
+
+Drag the overlay to snap it to a corner or edge. You can also type a private question into it.
+
+## Files
+
+| Path | What it holds |
+| --- | --- |
+| `~/.config/hex-overlay/config.json` | Settings |
+| `~/Library/Caches/HexOverlay/provider-options.json` | Cached model and reasoning options for each provider |
+| `~/Library/Logs/HexOverlay/` | One log per provider, useful when Test fails |
+
+## Development
+
+```sh
+swift build
+swift test
+swift scripts/make-icon.swift   # regenerates Support/AppIcon.icns
+```

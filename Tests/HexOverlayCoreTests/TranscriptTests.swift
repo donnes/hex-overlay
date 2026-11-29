@@ -172,6 +172,16 @@ struct InstructionTests {
         #expect(preset.lowerBound < own.lowerBound)
         #expect(OverlayConfig.defaults(name: "Donald").allInstructions.isEmpty)
     }
+
+    @Test func `instructions switched mid-meeting go out with the next request`() {
+        let preset = InstructionPreset.engineeringInterview.instructions
+        let switched = Prompts.ask(name: "Donald", newLines: [], request: .suggest, instructions: preset)
+        let cleared = Prompts.ask(name: "Donald", newLines: [], request: .suggest, instructions: "")
+        let unchanged = Prompts.ask(name: "Donald", newLines: [], request: .suggest)
+        #expect(switched.contains(preset))
+        #expect(cleared.contains("no longer apply"))
+        #expect(!unchanged.contains("Instructions for this call"))
+    }
 }
 
 struct MarkdownTests {

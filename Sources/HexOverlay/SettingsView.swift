@@ -399,6 +399,7 @@ private struct CustomProviderSheet: View {
 private struct KnowledgePage: View {
     let coordinator: Coordinator
     @State private var dropping = false
+    @State private var showPreset = false
 
     static let budget = 120_000
     static let palette: [Color] = [
@@ -414,7 +415,7 @@ private struct KnowledgePage: View {
                 meter
             } footer: {
                 if coordinator.meeting != nil {
-                    Text("Changes reach providers when the next meeting starts.")
+                    Text("Sources and quick facts reach providers when the next meeting starts.")
                 }
             }
             Section("Instructions") {
@@ -425,10 +426,13 @@ private struct KnowledgePage: View {
                     RowLabel("Preset")
                 }
                 if let preset = InstructionPreset.named(coordinator.config.preset) {
-                    DisclosureGroup {
+                    DisclosureGroup(isExpanded: $showPreset) {
                         PresetText(markdown: preset.instructions).padding(.top, 6)
                     } label: {
                         RowLabel("\(preset.name) Instructions")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(.rect)
+                            .onTapGesture { withAnimation { showPreset.toggle() } }
                     }
                 }
                 VStack(alignment: .leading, spacing: 8) {
@@ -567,19 +571,24 @@ private struct PresetText: View {
     let markdown: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ForEach(Array(markdown.split(separator: "\n").enumerated()), id: \.offset) { _, line in
-                if line.hasPrefix("## ") {
-                    Text(line.dropFirst(3)).fontWeight(.semibold).padding(.top, 6)
-                } else {
-                    Text(line)
-                }
-            }
+        Text(styled)
+            .font(.callout)
+            .lineSpacing(3)
+            .foregroundStyle(.secondary)
+            .textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var styled: AttributedString {
+        var text = AttributedString()
+        for line in markdown.split(separator: "\n") {
+            let isHeading = line.hasPrefix("## ")
+            if !text.characters.isEmpty { text += AttributedString(isHeading ? "\n\n" : "\n") }
+            var part = AttributedString(String(isHeading ? line.dropFirst(3) : line))
+            if isHeading { part.font = .callout.weight(.semibold) }
+            text += part
         }
-        .font(.callout)
-        .foregroundStyle(.secondary)
-        .textSelection(.enabled)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        return text
     }
 }
 

@@ -56,6 +56,8 @@ final class Coordinator {
     @ObservationIgnored private var sessions: [String: AgentSession] = [:]
     @ObservationIgnored private var turns: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var sentLines: [String: Set<TranscriptLine.Key>] = [:]
+    /// The instructions each provider is following, so a change mid-meeting goes out with the next request.
+    @ObservationIgnored private var sentInstructions: [String: String] = [:]
     @ObservationIgnored private var optionsCache = OptionsCache.load()
 
     init() {
@@ -255,7 +257,10 @@ final class Coordinator {
             guard let session = sessions[spec.id] else { continue }
             let unsent = lines.filter { !(sentLines[spec.id]?.contains($0.key) ?? false) }
             sentLines[spec.id, default: []].formUnion(unsent.map(\.key))
-            let prompt = Prompts.ask(name: config.name, newLines: unsent, request: request)
+            let instructions = config.allInstructions
+            let changed = sentInstructions[spec.id] == instructions ? nil : instructions
+            sentInstructions[spec.id] = instructions
+            let prompt = Prompts.ask(name: config.name, newLines: unsent, request: request, instructions: changed)
             let previous = turns[spec.id]
             turns[spec.id] = Task {
                 await session.cancelTurn()
@@ -297,6 +302,7 @@ final class Coordinator {
     private func startAgent(_ spec: AgentSpec) {
         agentStates[spec.id] = .starting
         sentLines[spec.id] = []
+        sentInstructions[spec.id] = config.allInstructions
         let primer = primer
         let mcpServers = mcpServers
         let started = ContinuousClock.now

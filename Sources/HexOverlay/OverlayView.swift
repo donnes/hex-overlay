@@ -77,6 +77,7 @@ private struct PillBar: View {
             .disabled(coordinator.meeting == nil)
             providers
             divider
+            PresetMenu(coordinator: coordinator)
             IconButton(symbol: "gearshape", label: "Settings", action: openSettings)
             if coordinator.meeting != nil {
                 IconButton(symbol: expanded == coordinator.config.position.isTop ? "chevron.up" : "chevron.down", label: expanded ? "Hide Answers" : "Show Answers") {
@@ -154,6 +155,37 @@ extension AgentState {
         case .ready: "\(name) is ready"
         case .failed(let message): "\(name) failed: \(message)"
         }
+    }
+}
+
+private struct PresetMenu: View {
+    let coordinator: Coordinator
+    @State private var hovering = false
+
+    var body: some View {
+        Menu {
+            Picker("Preset", selection: coordinator.binding(\.preset)) {
+                Text("No Preset").tag(String?.none)
+                ForEach(InstructionPreset.all) { Text($0.name).tag(String?.some($0.id)) }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "text.book.closed")
+                Text(InstructionPreset.named(coordinator.config.preset)?.name ?? "No Preset")
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 28)
+            .foregroundStyle(.white.opacity(hovering ? 1 : 0.62))
+            .background(.white.opacity(hovering ? 0.1 : 0), in: .capsule)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .onHover { hovering = $0 }
+        .accessibilityLabel("Preset")
     }
 }
 

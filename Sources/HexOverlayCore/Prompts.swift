@@ -78,7 +78,8 @@ public enum Prompts {
         return sections.joined(separator: "\n\n")
     }
 
-    public static func ask(name: String, newLines: [TranscriptLine], request: Request) -> String {
+    /// `instructions` carries the call's instructions when they changed since the provider last saw them.
+    public static func ask(name: String, newLines: [TranscriptLine], request: Request, instructions: String? = nil) -> String {
         let transcript = newLines.isEmpty ? "(no new lines)" : newLines.map(\.formatted).joined(separator: "\n")
         let task =
             switch request {
@@ -95,7 +96,14 @@ public enum Prompts {
                 "\(name) asks you privately: \"\(text)\". Answer briefly. If it calls for something to say, write the words to say."
             }
         let format = "Keep the length and shape your instructions set for this kind of question."
-        return "New transcript since your last message:\n\(transcript)\n\nTASK: \(task) \(format)"
+        let change =
+            switch instructions {
+            case nil: ""
+            case "": "The Instructions for this call no longer apply. Follow How to answer from now on.\n\n"
+            case let instructions?:
+                "The Instructions for this call changed. Follow these from now on, instead of the earlier ones:\n\n\(instructions)\n\n"
+            }
+        return "\(change)New transcript since your last message:\n\(transcript)\n\nTASK: \(task) \(format)"
     }
 }
 
