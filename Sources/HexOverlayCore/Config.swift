@@ -100,6 +100,8 @@ public struct OverlayConfig: Codable, Sendable, Equatable {
     public var position: OverlayPosition
     public var hexPath: String
     public var agents: [AgentSpec]
+    /// Whether the user finished Set Up Hex Overlay.
+    public var setupComplete: Bool
 
     public static func defaults(name: String) -> OverlayConfig {
         OverlayConfig(
@@ -115,7 +117,8 @@ public struct OverlayConfig: Codable, Sendable, Equatable {
             allSpaces: true,
             position: .topCenter,
             hexPath: "/Applications/Hex.app/Contents/MacOS/hex",
-            agents: [.claude, .codex]
+            agents: [.claude, .codex],
+            setupComplete: false
         )
     }
 
@@ -134,6 +137,7 @@ public struct OverlayConfig: Codable, Sendable, Equatable {
 
 extension OverlayConfig {
     /// Settings missing from the file, such as ones added in a later version, take their default values.
+    /// A config from before setup existed counts as set up.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let defaults = Self.defaults(name: "")
@@ -153,5 +157,6 @@ extension OverlayConfig {
         position = try value(.position, defaults.position)
         hexPath = try value(.hexPath, defaults.hexPath)
         agents = try value(.agents, defaults.agents)
+        setupComplete = try value(.setupComplete, true)
     }
 }

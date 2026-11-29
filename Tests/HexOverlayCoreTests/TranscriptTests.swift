@@ -107,6 +107,22 @@ struct HexTests {
         #expect(try Hex.recordingMeeting(fromListJSON: Data(recording.utf8)) == HexMeeting(id: "1795901338730-39547", title: "Standup", startedAt: Date(timeIntervalSince1970: 1_795_901_338.730)))
         #expect(try Hex.recordingMeeting(fromListJSON: Data(finished.utf8)) == nil)
     }
+
+    @Test func `meeting settings count as set only when Hex reports every one`() throws {
+        func reply(stopWhenCallEnds: Bool) -> Data {
+            Data(#"""
+                {"settings":[
+                {"key":"meetings.enabled","value":true,"kind":"bool"},
+                {"key":"meetings.stop_when_call_ends","value":\#(stopWhenCallEnds),"kind":"bool"},
+                {"key":"meetings.default_policy","value":"ask","kind":"choice"},
+                {"key":"meetings.calendar.remind","value":true,"kind":"bool"},
+                {"key":"meetings.calendar.lead_minutes","value":"1","kind":"choice","choices":["0","1","2","5"]}
+                ],"status":"settings","version":4}
+                """#.utf8)
+        }
+        #expect(try Hex.hasMeetingSettings(fromGetJSON: reply(stopWhenCallEnds: true)))
+        #expect(try !Hex.hasMeetingSettings(fromGetJSON: reply(stopWhenCallEnds: false)))
+    }
 }
 
 struct PermissionPolicyTests {

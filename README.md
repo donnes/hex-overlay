@@ -7,7 +7,7 @@ The agents run on your own subscriptions through the [Agent Client Protocol](htt
 ## Requirements
 
 - macOS 26 and Xcode 26 (Swift 6.2 or later)
-- Hex, installed at `/Applications/Hex.app`, with meeting recording turned on
+- [Hex](https://anoma.ly/hex/), installed at `/Applications/Hex.app`
 - Node.js, for the `npx` launchers of the Claude and Codex adapters
 - A signed-in CLI for each agent you want to use, such as `claude` for Claude and `codex login` for Codex
 
@@ -24,7 +24,7 @@ open build/HexOverlay.app
 
 `scripts/build-app.sh debug` builds a debug version. To keep the app, copy `build/HexOverlay.app` into `/Applications`.
 
-The app lives in the menu bar. On first launch it writes a config with your first name and Claude and Codex enabled.
+The app lives in the menu bar. On first launch, Set Up Hex Overlay walks through installing Hex, turning on its meeting settings (meetings, a calendar reminder 1 minute before each call, and stopping the recording when the call ends), checking that each provider is signed in, and your name. It comes back whenever Hex is missing.
 
 ## Set up
 
@@ -52,6 +52,18 @@ Drag the overlay to snap it to a corner or edge. You can also type a private que
 | `~/.config/hex-overlay/config.json` | Settings |
 | `~/Library/Caches/HexOverlay/provider-options.json` | Cached model and reasoning options for each provider |
 | `~/Library/Logs/HexOverlay/` | One log per provider, useful when Test fails |
+
+## Release
+
+Run the Release workflow from the Actions tab, or:
+
+```sh
+gh workflow run release.yml -f version=0.2.0
+```
+
+Leave out the version to release one patch past the last one. The workflow tests main, builds the app, signs it with the Developer ID certificate, notarizes the disk image and publishes it as a GitHub release `vX.Y.Z`. The secrets it needs are listed at the top of `.github/workflows/release.yml`.
+
+`scripts/release 0.2.0` builds the same disk image locally, signed ad hoc, and publishes nothing.
 
 ## Development
 

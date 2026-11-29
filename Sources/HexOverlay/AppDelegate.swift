@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let coordinator = Coordinator()
     private var panel: OverlayPanel?
     private var settingsWindow: NSWindow?
+    private var setupWindow: NSWindow?
     private var statusItem: NSStatusItem?
     private var hotKeys: [HotKey] = []
     private var runTask: Task<Void, Never>?
@@ -16,8 +17,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let panel = OverlayPanel(coordinator: coordinator, openSettings: { [weak self] in self?.showSettings() }) {
             [coordinator] position in coordinator.update { $0.position = position }
         }
-        panel.orderFrontRegardless()
         self.panel = panel
+        if coordinator.config.setupComplete && FileManager.default.isExecutableFile(atPath: coordinator.config.hexPath) {
+            panel.orderFrontRegardless()
+        } else {
+            showSetup()
+        }
         coordinator.configDidChange = { [weak panel] config in panel?.apply(config) }
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -76,6 +81,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         settingsWindow = window
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
+    }
+
+    private func showSetup() {
+        let window = NSWindow()
+        window.contentViewController = NSHostingController(rootView: SetupView(coordinator: coordinator) { [weak self] in self?.finishSetup() })
+        window.styleMask = [.titled, .closable, .fullSizeContentView]
+        window.titlebarAppearsTransparent = true
+        window.title = "Set Up Hex Overlay"
+        window.titleVisibility = .hidden
+        window.setContentSize(NSSize(width: 560, height: 600))
+        window.isReleasedWhenClosed = false
+        window.center()
+        setupWindow = window
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    private func finishSetup() {
+        coordinator.update { $0.setupComplete = true }
+        setupWindow?.close()
+        setupWindow = nil
+        panel?.orderFrontRegardless()
     }
 
     private func makeSettingsWindow() -> NSWindow {

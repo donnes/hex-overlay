@@ -27,16 +27,54 @@ public struct Hex: Sendable {
 
     /// The meeting Hex is recording now, if any.
     @concurrent public func recordingMeeting() async throws -> HexMeeting? {
+        try Self.recordingMeeting(fromListJSON: run(["meetings", "list", "--json", "--limit", "1"]))
+    }
+
+    /// The Hex settings Hex Overlay relies on: meetings on, a calendar reminder before each call, and
+    /// recording that stops when the call ends.
+    public static let meetingSettings: [String: JSONValue] = [
+        "meetings.enabled": true,
+        "meetings.calendar.remind": true,
+        "meetings.calendar.lead_minutes": "1",
+        "meetings.stop_when_call_ends": true,
+    ]
+
+    @concurrent public func hasMeetingSettings() async throws -> Bool {
+        try Self.hasMeetingSettings(fromGetJSON: run(["settings", "get", "meetings", "--json"]))
+    }
+
+    @concurrent public func applyMeetingSettings() async throws {
+        _ = try run(["settings", "apply", "-"], input: JSONValue.object(Self.meetingSettings).encoded())
+    }
+
+    static func hasMeetingSettings(fromGetJSON data: Data) throws -> Bool {
+        let settings = try JSONValue.decode(data)["settings"]?.arrayValue ?? []
+        let current = Dictionary(settings.compactMap { setting in setting["key"]?.stringValue.map { ($0, setting["value"]) } }) { a, _ in a }
+        return meetingSettings.allSatisfy { current[$0.key] == $0.value }
+    }
+
+    private func run(_ arguments: [String], input: Data? = nil) throws -> Data {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: executable)
-        process.arguments = ["meetings", "list", "--json", "--limit", "1"]
+        process.arguments = arguments
         let stdout = Pipe()
+        let stderr = Pipe()
+        let stdin = Pipe()
         process.standardOutput = stdout
-        process.standardError = FileHandle.nullDevice
+        process.standardError = stderr
+        if input != nil { process.standardInput = stdin } else { process.standardInput = FileHandle.nullDevice }
         try process.run()
+        if let input {
+            stdin.fileHandleForWriting.write(input)
+            try stdin.fileHandleForWriting.close()
+        }
         let data = stdout.fileHandleForReading.readDataToEndOfFile()
+        let message = String(decoding: stderr.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         process.waitUntilExit()
-        return try Self.recordingMeeting(fromListJSON: data)
+        guard process.terminationStatus == 0 else {
+            throw HexError(message: message.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        return data
     }
 
     static func recordingMeeting(fromListJSON data: Data) throws -> HexMeeting? {
@@ -49,6 +87,12 @@ public struct Hex: Sendable {
             id: id, title: meeting["title"]?.stringValue ?? "Meeting",
             startedAt: started.map { Date(timeIntervalSince1970: $0 / 1000) } ?? .now)
     }
+}
+
+public struct HexError: LocalizedError {
+    public let message: String
+
+    public var errorDescription: String? { message.isEmpty ? "Hex didn't answer." : message }
 }
 
 public enum ShellEnvironment {
