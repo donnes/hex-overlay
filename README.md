@@ -45,6 +45,8 @@ Start recording a meeting in Hex. The overlay picks it up, primes every enabled 
 
 Drag the overlay to snap it to a corner or edge. You can also type a private question into it.
 
+Hex Overlay checks GitHub for a new version once a day, and from Check for Updates… in the menu bar. It installs an update only when it's signed by the same developer.
+
 ## Files
 
 | Path | What it holds |

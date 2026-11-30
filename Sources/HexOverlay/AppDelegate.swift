@@ -11,6 +11,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem?
     private var hotKeys: [HotKey] = []
     private var runTask: Task<Void, Never>?
+    private var updateTask: Task<Void, Never>?
+    private var updater: UpdateController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = mainMenu()
@@ -38,6 +40,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             HotKey(keyCode: kVK_ANSI_O, modifiers: controlKey | optionKey) { [weak self] in self?.toggleOverlay() },
         ]
         runTask = Task { await coordinator.run() }
+        updateTask = Task { await checkForUpdatesDaily() }
+    }
+
+    /// Checks once a day, quietly, so a new version shows up without asking. A build without a Developer ID
+    /// signature can't install updates, and an update window mid-call would get in the way, so those skip it.
+    private func checkForUpdatesDaily() async {
+        let signed = (try? CodeSignatureVerifier.signingInfo(for: Bundle.main.bundleURL).teamIdentifier) != nil
+        guard signed else { return }
+        try? await Task.sleep(for: .seconds(30))
+        while !Task.isCancelled {
+            if updater == nil, setupWindow == nil, coordinator.meeting == nil { startUpdateCheck(quietly: true) }
+            try? await Task.sleep(for: .seconds(24 * 60 * 60))
+        }
+    }
+
+    @objc private func checkForUpdates() {
+        if let updater { return updater.bringToFront() }
+        startUpdateCheck(quietly: false)
+    }
+
+    private func startUpdateCheck(quietly: Bool) {
+        let controller = UpdateController(
+            openURL: { NSWorkspace.shared.open($0) },
+            onFinish: { [weak self] in self?.updater = nil }
+        )
+        updater = controller
+        controller.checkForUpdates(quietly: quietly)
     }
 
     /// Fills the menu bar glyph while Hex is recording a meeting.
@@ -50,6 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         runTask?.cancel()
+        updateTask?.cancel()
         coordinator.shutdown()
     }
 
@@ -62,6 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         suggest.keyEquivalentModifierMask = [.control, .option]
         menu.addItem(.separator())
         menu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
+        menu.addItem(withTitle: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Hex Overlay", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         for item in menu.items where item.action != #selector(NSApplication.terminate(_:)) { item.target = self }
@@ -124,6 +155,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let main = NSMenu()
         let app = NSMenu()
         app.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",").target = self
+        app.addItem(withTitle: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "").target = self
         app.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         app.addItem(withTitle: "Quit Hex Overlay", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         main.addItem(withTitle: "Hex Overlay", action: nil, keyEquivalent: "").submenu = app

@@ -33,7 +33,7 @@ struct QuestionDetectorTests {
     @Test(arguments: [
         "Okay, that makes a lot of sense. And in terms of salary expectations, do you have like a specific number or range in mind that would be ideal for you?",
         "Você já trabalhou com contas a receber antes? Como foi essa experiência?",
-        "especially making the language models behave well in Arabic. So given all of that, how would you approach building a feature?",
+        "and the app has to work offline for field teams. So given all of that, how would you approach building a feature?",
         "Hi, thanks for joining today. Can you tell me a bit about your background?",
         "Beleza. E quando você poderia começar?",
     ])
@@ -92,7 +92,7 @@ struct QuestionTriggerTests {
 
     @Test func `the window joins the fragments Hex splits a question into`() {
         let lines = [
-            line(.system, 59, "especially making the language models behave well in Arabic. So given all of that, how would you"),
+            line(.system, 59, "and the app has to work offline for field teams. So given all of that, how would you"),
             line(.microphone, 60, "Yeah."),
             line(.system, 64, "approach building a feature?"),
         ]
