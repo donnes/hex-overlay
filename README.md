@@ -34,6 +34,27 @@ Open Settings from the menu bar icon or the gear on the overlay.
 2. **Providers:** run Test on each provider to check that it starts and is signed in. Pick a model and reasoning level, or add another provider under Add Provider.
 3. **Knowledge Base:** pick an instruction preset such as Engineering Interview, add your own instructions, and drop in files or folders (text and PDF) the agents should know, like your resume or notes about the company.
 
+### Set up with an agent
+
+Hex Overlay includes an MCP server, so an agent like Claude Code or Codex can fill in your profile, quick facts, instructions and knowledge files for you. Add it to your agent:
+
+```sh
+claude mcp add hex-overlay -- /Applications/HexOverlay.app/Contents/MacOS/HexOverlay mcp
+codex mcp add hex-overlay -- /Applications/HexOverlay.app/Contents/MacOS/HexOverlay mcp
+```
+
+For other agents, run `/Applications/HexOverlay.app/Contents/MacOS/HexOverlay` with the argument `mcp` as a stdio server. Then ask something like "set up Hex Overlay for my interview at Acme using my resume in ~/Documents".
+
+| Tool | What it does |
+| --- | --- |
+| `get_settings` | Reads your profile, quick facts, instructions, presets, knowledge sources with their size, and overlay settings |
+| `update_settings` | Changes any of those settings |
+| `add_knowledge` | Adds files or folders to the knowledge base |
+| `remove_knowledge` | Removes files or folders from the knowledge base |
+| `write_note` | Saves a Markdown note, such as research about the company, to `~/.config/hex-overlay/notes/` and adds that folder to the knowledge base |
+
+The server edits `~/.config/hex-overlay/config.json`, and a running Hex Overlay picks up the change within a couple of seconds. Knowledge files are read again when each meeting starts.
+
 ## Use it
 
 Start recording a meeting in Hex. The overlay picks it up, primes every enabled agent with your profile and knowledge, and suggests an answer whenever the other side asks a question.

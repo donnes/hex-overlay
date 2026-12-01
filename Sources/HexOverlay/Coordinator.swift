@@ -64,6 +64,7 @@ final class Coordinator {
     @ObservationIgnored private var sentInstructions: [String: String] = [:]
     @ObservationIgnored private var optionsCache = OptionsCache.load()
     @ObservationIgnored private let history = HistoryLog(folder: ConfigFile.history)
+    @ObservationIgnored private var configModified = ConfigFile.store.modified
 
     init() {
         let config = ConfigFile.load()
@@ -117,7 +118,10 @@ final class Coordinator {
     func run() async {
         var tick = 0
         while !Task.isCancelled {
-            if tick % 8 == 0 { await checkMeeting() }
+            if tick % 8 == 0 {
+                reloadChangedConfig()
+                await checkMeeting()
+            }
             if meeting != nil { readTranscript() }
             tick += 1
             try? await Task.sleep(for: .milliseconds(250))
@@ -134,10 +138,29 @@ final class Coordinator {
     // MARK: - Settings
 
     func update(_ change: (inout OverlayConfig) -> Void) {
+        var changed = config
+        change(&changed)
+        guard changed != config else { return }
+        ConfigFile.save(changed)
+        apply(changed)
+    }
+
+    /// Picks up changes other programs, such as the MCP server, made to the config file.
+    private func reloadChangedConfig() {
+        let modified = ConfigFile.store.modified
+        guard modified != configModified else { return }
+        configModified = modified
+        do {
+            let saved = try ConfigFile.store.load()
+            if saved != config { apply(saved) }
+        } catch {
+            logger.error("Couldn't reload the config: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    private func apply(_ changed: OverlayConfig) {
         let old = config
-        change(&config)
-        guard config != old else { return }
-        ConfigFile.save(config)
+        config = changed
         if config.name != old.name { trigger = QuestionTrigger(myNames: config.myNames) }
         if config.knowledge != old.knowledge { Task { await loadKnowledge() } }
         applyAgentChanges(from: old.agents)
@@ -212,7 +235,9 @@ final class Coordinator {
         }
         guard current?.id != meeting?.id else { return }
         if meeting != nil { endMeeting() }
-        if let current { startMeeting(current) }
+        guard let current else { return }
+        await loadKnowledge()
+        startMeeting(current)
     }
 
     private func startMeeting(_ meeting: HexMeeting) {

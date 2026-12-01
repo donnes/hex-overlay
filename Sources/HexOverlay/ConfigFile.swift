@@ -6,7 +6,7 @@ enum ConfigFile {
     private static let logger = Logger(subsystem: "dev.donnes.hex-overlay", category: "config")
     private static let home = FileManager.default.homeDirectoryForCurrentUser
 
-    static let url = home.appending(path: ".config/hex-overlay/config.json")
+    static let store = ConfigStore.standard
     static let workspace = home.appending(path: "Library/Application Support/HexOverlay/workspace")
     static let history = home.appending(path: "Library/Application Support/HexOverlay/history")
 
@@ -17,28 +17,22 @@ enum ConfigFile {
     /// Reads the config, writing the defaults on first launch. A file that doesn't load is left alone.
     static func load() -> OverlayConfig {
         try? FileManager.default.createDirectory(at: workspace, withIntermediateDirectories: true)
-        let firstName = NSFullUserName().split(separator: " ").first.map(String.init) ?? NSUserName()
-        guard FileManager.default.fileExists(atPath: url.path) else {
-            let config = OverlayConfig.defaults(name: firstName)
-            save(config)
-            return config
-        }
+        let firstLaunch = !store.exists
         do {
-            return try JSONDecoder().decode(OverlayConfig.self, from: Data(contentsOf: url))
+            let config = try store.load()
+            if firstLaunch { save(config) }
+            return config
         } catch {
-            logger.error("Couldn't read \(url.path, privacy: .public), using defaults: \(error.localizedDescription, privacy: .public)")
-            return OverlayConfig.defaults(name: firstName)
+            logger.error("Couldn't read \(store.url.path, privacy: .public), using defaults: \(error.localizedDescription, privacy: .public)")
+            return OverlayConfig.defaults(name: OverlayConfig.systemFirstName)
         }
     }
 
     static func save(_ config: OverlayConfig) {
         do {
-            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-            try encoder.encode(config).write(to: url, options: .atomic)
+            try store.save(config)
         } catch {
-            logger.error("Couldn't save \(url.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            logger.error("Couldn't save \(store.url.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
         }
     }
 }
