@@ -43,7 +43,7 @@ Start recording a meeting in Hex. The overlay picks it up, primes every enabled 
 | ⌃⌥Space | Suggest something to say now |
 | ⌃⌥O | Show or hide the overlay |
 
-Drag the overlay to snap it to a corner or edge. You can also type a private question into it.
+Drag the overlay to snap it to a corner or edge. You can also type a private question into it. Use the arrows next to the question to go back to earlier ones from the same call.
 
 Hex Overlay checks GitHub for a new version once a day, and from Check for Updates… in the menu bar. It installs an update only when it's signed by the same developer.
 
@@ -52,6 +52,7 @@ Hex Overlay checks GitHub for a new version once a day, and from Check for Updat
 | Path | What it holds |
 | --- | --- |
 | `~/.config/hex-overlay/config.json` | Settings |
+| `~/Library/Application Support/HexOverlay/history/` | One JSON Lines file per meeting with every request, each provider's primer and every provider's attempt: prompt, reply, outcome, model options and timings |
 | `~/Library/Caches/HexOverlay/provider-options.json` | Cached model and reasoning options for each provider |
 | `~/Library/Logs/HexOverlay/` | One log per provider, useful when Test fails |
 

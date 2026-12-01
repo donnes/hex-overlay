@@ -29,6 +29,10 @@ public struct SessionOption: Codable, Sendable, Hashable, Identifiable {
     public var currentValue: String
     public let choices: [Choice]
 
+    static func values(_ options: [SessionOption]) -> [String: String] {
+        Dictionary(options.map { ($0.id, $0.currentValue) }) { first, _ in first }
+    }
+
     static func list(from result: JSONValue) -> [SessionOption] {
         (result["configOptions"]?.arrayValue ?? []).compactMap { option in
             guard option["type"]?.stringValue == "select", let id = option["id"]?.stringValue,
@@ -51,6 +55,7 @@ public enum AgentError: Error, LocalizedError {
     case rpc(String)
     case busy
     case notStarted
+    case cancelled
 
     public var errorDescription: String? {
         switch self {
@@ -58,6 +63,7 @@ public enum AgentError: Error, LocalizedError {
         case .rpc(let message): message
         case .busy: "The agent is still answering."
         case .notStarted: "The agent hasn't started."
+        case .cancelled: "The agent stopped before finishing."
         }
     }
 }
@@ -78,6 +84,8 @@ public actor AgentSession {
     private var turn: AsyncThrowingStream<String, any Error>.Continuation?
     private var idleWaiters: [CheckedContinuation<Void, Never>] = []
     private var exitError: AgentError?
+    /// The session's option values, as the agent last accepted them.
+    public private(set) var optionValues: [String: String] = [:]
 
     public init(spec: AgentSpec, environment: [String: String], logURL: URL) throws {
         self.spec = spec
@@ -116,6 +124,7 @@ public actor AgentSession {
         guard let id = session["sessionId"]?.stringValue else { throw AgentError.rpc("session/new returned no session id") }
         sessionID = id
         var options = SessionOption.list(from: session)
+        optionValues = SessionOption.values(options)
         for index in options.indices {
             guard let wanted = spec.options[options[index].id], wanted != options[index].currentValue,
                 options[index].choices.contains(where: { $0.value == wanted })
@@ -128,11 +137,14 @@ public actor AgentSession {
 
     public func setOption(_ id: String, to value: String) async throws {
         guard let sessionID else { throw AgentError.notStarted }
-        _ = try await request(
+        let result = try await request(
             "session/set_config_option", ["sessionId": .string(sessionID), "configId": .string(id), "value": .string(value)])
+        let reported = SessionOption.list(from: result)
+        if reported.isEmpty { optionValues[id] = value } else { optionValues = SessionOption.values(reported) }
     }
 
-    /// Sends a prompt and streams the agent's reply text. The stream ends when the turn does.
+    /// Sends a prompt and streams the agent's reply text. The stream ends when the turn does, throwing
+    /// `AgentError.cancelled` when `cancelTurn()` cut it short.
     public func prompt(_ text: String) throws -> AsyncThrowingStream<String, any Error> {
         if let exitError { throw exitError }
         guard let sessionID else { throw AgentError.notStarted }
@@ -248,7 +260,8 @@ public actor AgentSession {
     private func handleResponse(_ id: Int, _ message: JSONValue) {
         let error = message["error"].map { AgentError.rpc($0["message"]?.stringValue ?? "The agent returned an error.") }
         if id == turnRequestID {
-            if let error { endTurn(throwing: error) } else { endTurn(throwing: nil) }
+            let cancelled = message["result"]?["stopReason"]?.stringValue == "cancelled"
+            endTurn(throwing: error ?? (cancelled ? AgentError.cancelled : nil))
         } else if let continuation = pending.removeValue(forKey: id) {
             if let error { continuation.resume(throwing: error) } else { continuation.resume(returning: message["result"] ?? .null) }
         }

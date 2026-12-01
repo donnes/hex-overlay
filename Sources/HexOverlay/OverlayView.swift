@@ -21,7 +21,7 @@ struct OverlayView: View {
         .padding(Self.margins)
         .fixedSize()
         .animation(.smooth(duration: 0.22), value: expanded)
-        .onChange(of: coordinator.card?.id) { expanded = true }
+        .onChange(of: coordinator.cards.last?.id) { expanded = true }
         .environment(\.colorScheme, .dark)
     }
 
@@ -192,15 +192,18 @@ private struct PresetMenu: View {
 private struct IconButton: View {
     let symbol: String
     let label: String
+    var size: CGFloat = 28
     let action: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
     @State private var hovering = false
 
     var body: some View {
+        let highlighted = hovering && isEnabled
         Button(action: action) {
             Image(systemName: symbol)
-                .frame(width: 28, height: 28)
-                .foregroundStyle(.white.opacity(hovering ? 1 : 0.62))
-                .background(.white.opacity(hovering ? 0.1 : 0), in: .circle)
+                .frame(width: size, height: size)
+                .foregroundStyle(.white.opacity(isEnabled ? (highlighted ? 1 : 0.62) : 0.2))
+                .background(.white.opacity(highlighted ? 0.1 : 0), in: .circle)
         }
         .buttonStyle(.pressable)
         .onHover { hovering = $0 }
@@ -226,22 +229,40 @@ extension ButtonStyle where Self == PressableStyle {
 
 private struct AnswerPanel: View {
     let coordinator: Coordinator
+    /// The card on screen, or nil to follow the newest.
+    @State private var selected: UUID?
     @State private var question = ""
 
     var body: some View {
+        let cards = coordinator.cards
+        let index = selected.flatMap { id in cards.firstIndex { $0.id == id } } ?? cards.count - 1
         VStack(spacing: 0) {
-            if let card = coordinator.card {
-                header(card.request)
-                answers(card)
+            if cards.indices.contains(index) {
+                header(cards[index].request, pager: pager(cards, at: index))
+                answers(cards[index])
             }
             footer
         }
         .frame(width: 600)
         .foregroundStyle(.white)
         .glass(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .onChange(of: cards.last?.id) { selected = nil }
     }
 
-    private func header(_ request: Request) -> some View {
+    @ViewBuilder private func pager(_ cards: [Card], at index: Int) -> some View {
+        if cards.count > 1 {
+            HStack(spacing: 2) {
+                IconButton(symbol: "chevron.left", label: "Earlier Question", size: 22) { selected = cards[index - 1].id }
+                    .disabled(index == 0)
+                Text("\(index + 1) of \(cards.count)").monospacedDigit()
+                IconButton(symbol: "chevron.right", label: "Later Question", size: 22) { selected = cards[index + 1].id }
+                    .disabled(index == cards.count - 1)
+            }
+            .foregroundStyle(.white.opacity(0.5))
+        }
+    }
+
+    private func header(_ request: Request, pager: some View) -> some View {
         let (title, detail): (String, String?) =
             switch request {
             case .question(let text): ("They asked", text)
@@ -254,6 +275,8 @@ private struct AnswerPanel: View {
             Image(systemName: "text.bubble").foregroundStyle(.white.opacity(0.45))
             Text("\(Text(title).fontWeight(.semibold).foregroundStyle(.white.opacity(0.75)))\(detail.map { " · \($0)" } ?? "")")
                 .lineLimit(3)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            pager
         }
         .font(.system(size: 12.5))
         .foregroundStyle(.white.opacity(0.5))
@@ -285,7 +308,8 @@ private struct AnswerPanel: View {
         if !waiting.isEmpty {
             WaitingRow(agents: waiting)
         } else if shown.isEmpty {
-            Text("Nothing to suggest")
+            let stopped = card.answers.values.contains { if case .stopped = $0 { true } else { false } }
+            Text(stopped ? "Stopped before answering" : "Nothing to suggest")
                 .font(.system(size: 12.5))
                 .foregroundStyle(.white.opacity(0.4))
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -319,7 +343,7 @@ private struct AnswerPanel: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .overlay(alignment: .top) {
-            if coordinator.card != nil { Rectangle().fill(.white.opacity(0.07)).frame(height: 1) }
+            if !coordinator.cards.isEmpty { Rectangle().fill(.white.opacity(0.07)).frame(height: 1) }
         }
     }
 }
@@ -335,7 +359,9 @@ private struct AnswerCard: View {
             HStack {
                 ProviderLabel(id: id, name: agent?.name ?? id)
                 Spacer()
-                if let latency {
+                if case .stopped = answer {
+                    Text("Stopped").font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.4))
+                } else if let latency {
                     Text(latency.formatted(.units(allowed: [.seconds], width: .narrow, fractionalPart: .show(length: 1))))
                         .font(.system(size: 11.5))
                         .monospacedDigit()
@@ -352,7 +378,7 @@ private struct AnswerCard: View {
 
     @ViewBuilder private var content: some View {
         switch answer {
-        case .streaming(let text), .done(let text):
+        case .streaming(let text), .done(let text), .stopped(let text):
             let suggestion = Suggestion(text)
             MarkdownText(markdown: suggestion.say)
             if let note = suggestion.note {

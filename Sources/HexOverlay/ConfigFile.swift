@@ -8,6 +8,7 @@ enum ConfigFile {
 
     static let url = home.appending(path: ".config/hex-overlay/config.json")
     static let workspace = home.appending(path: "Library/Application Support/HexOverlay/workspace")
+    static let history = home.appending(path: "Library/Application Support/HexOverlay/history")
 
     static func logURL(for name: String) -> URL {
         home.appending(path: "Library/Logs/HexOverlay/\(name).log")

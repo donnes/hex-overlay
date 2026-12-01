@@ -16,11 +16,14 @@ enum Answer: Equatable {
     case done(String)
     case abstained
     case failed(String)
+    /// Cut off by a newer request or the end of the meeting, with whatever arrived first.
+    case stopped(String)
 }
 
 /// One request and every provider's answer to it.
 struct Card: Identifiable {
     let id = UUID()
+    let meeting: String
     let request: Request
     var answers: [String: Answer]
     /// Providers in the order their first words arrived.
@@ -39,7 +42,8 @@ final class Coordinator {
     private(set) var config: OverlayConfig
     private(set) var meeting: HexMeeting?
     private(set) var agentStates: [String: AgentState] = [:]
-    private(set) var card: Card?
+    /// This meeting's requests, oldest first.
+    private(set) var cards: [Card] = []
     /// Each provider's session options (model, effort), as it last reported them.
     private(set) var agentOptions: [String: [SessionOption]] = [:]
     private(set) var probes: [String: ProbeResult] = [:]
@@ -59,6 +63,7 @@ final class Coordinator {
     /// The instructions each provider is following, so a change mid-meeting goes out with the next request.
     @ObservationIgnored private var sentInstructions: [String: String] = [:]
     @ObservationIgnored private var optionsCache = OptionsCache.load()
+    @ObservationIgnored private let history = HistoryLog(folder: ConfigFile.history)
 
     init() {
         let config = ConfigFile.load()
@@ -216,7 +221,10 @@ final class Coordinator {
         transcript = RollingTranscript()
         transcriptModified = nil
         trigger = QuestionTrigger(myNames: config.myNames)
-        card = nil
+        cards = []
+        record(
+            .meeting(.init(title: meeting.title, startedAt: meeting.startedAt, transcript: hex.transcriptURL(for: meeting))),
+            meeting: meeting.id)
         for spec in config.agents where spec.enabled { startAgent(spec) }
     }
 
@@ -238,18 +246,20 @@ final class Coordinator {
         guard !newLines.isEmpty, config.autoSuggest else { return }
         if let question = trigger.evaluate(transcript: transcript.cleaned, newLines: newLines, now: .now) {
             logger.info("Question (\(question.reasons.joined(separator: ","), privacy: .public)): \(question.question, privacy: .private)")
-            ask(.question(question.question))
+            ask(.question(question.question), reasons: question.reasons)
         }
     }
 
     // MARK: - Asking
 
-    func ask(_ request: Request) {
-        guard meeting != nil else { return }
+    func ask(_ request: Request, reasons: [String] = []) {
+        guard let meeting else { return }
         let ready = config.agents.filter { agentStates[$0.id] == .ready }
         guard !ready.isEmpty else { return }
-        let card = Card(request: request, answers: Dictionary(uniqueKeysWithValues: ready.map { ($0.id, Answer.waiting) }))
-        self.card = card
+        let card = Card(
+            meeting: meeting.id, request: request, answers: Dictionary(uniqueKeysWithValues: ready.map { ($0.id, Answer.waiting) }))
+        cards.append(card)
+        record(.request(.init(id: card.id, request: request, reasons: reasons, agents: ready.map(\.id))), meeting: meeting.id)
 
         let lines = transcript.cleaned
         let asked = ContinuousClock.now
@@ -265,36 +275,70 @@ final class Coordinator {
             turns[spec.id] = Task {
                 await session.cancelTurn()
                 await previous?.value
-                await stream(prompt, to: session, card: card.id, agent: spec.id, asked: asked)
+                await stream(prompt, to: session, card: card, agent: spec.id, asked: asked)
             }
         }
     }
 
-    private func stream(_ prompt: String, to session: AgentSession, card: UUID, agent: String, asked: ContinuousClock.Instant) async {
+    private func stream(_ prompt: String, to session: AgentSession, card: Card, agent: String, asked: ContinuousClock.Instant) async {
         var text = ""
+        var firstWords: Duration?
+        let answer: Answer
+        let options = await session.optionValues
         do {
             for try await chunk in try await session.prompt(prompt) {
-                if text.isEmpty { firstWords(card: card, agent: agent, after: .now - asked) }
+                if firstWords == nil {
+                    firstWords = .now - asked
+                    arrived(card: card.id, agent: agent, after: .now - asked)
+                }
                 text += chunk
-                setAnswer(.streaming(text), card: card, agent: agent)
+                setAnswer(.streaming(text), card: card.id, agent: agent)
             }
             let final = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            setAnswer(final.isEmpty || final == Prompts.abstain || final == "…" ? .abstained : .done(final), card: card, agent: agent)
+            answer =
+                if sessions[agent] !== session { .stopped(text) }
+                else if final.isEmpty || final == Prompts.abstain || final == "…" { .abstained }
+                else { .done(final) }
+        } catch AgentError.cancelled {
+            answer = .stopped(text)
         } catch {
-            setAnswer(.failed(error.localizedDescription), card: card, agent: agent)
+            answer = sessions[agent] !== session ? .stopped(text) : .failed(error.localizedDescription)
         }
+        setAnswer(answer, card: card.id, agent: agent)
+
+        let (outcome, failure): (HistoryEvent.Attempt.Outcome, String?) =
+            switch answer {
+            case .done, .streaming, .waiting: (.answered, nil)
+            case .abstained: (.abstained, nil)
+            case .failed(let message): (.failed, message)
+            case .stopped: (.stopped, nil)
+            }
+        record(
+            .attempt(
+                .init(
+                    request: card.id, agent: agent, options: options, prompt: prompt, outcome: outcome, text: text,
+                    error: failure, firstWords: firstWords, duration: .now - asked)),
+            meeting: card.meeting)
     }
 
-    private func firstWords(card id: UUID, agent: String, after latency: Duration) {
+    private func arrived(card id: UUID, agent: String, after latency: Duration) {
         logger.info("\(agent, privacy: .public) first words after \(latency, privacy: .public)")
-        guard card?.id == id else { return }
-        card?.arrived.append(agent)
-        card?.latency[agent] = latency
+        guard let index = cards.firstIndex(where: { $0.id == id }) else { return }
+        cards[index].arrived.append(agent)
+        cards[index].latency[agent] = latency
     }
 
     private func setAnswer(_ answer: Answer, card id: UUID, agent: String) {
-        guard card?.id == id else { return }
-        card?.answers[agent] = answer
+        guard let index = cards.firstIndex(where: { $0.id == id }) else { return }
+        cards[index].answers[agent] = answer
+    }
+
+    private func record(_ event: HistoryEvent, meeting: String) {
+        do {
+            try history.append(event, meeting: meeting)
+        } catch {
+            logger.error("Couldn't save history for \(meeting, privacy: .public): \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     // MARK: - Agents
@@ -305,6 +349,7 @@ final class Coordinator {
         sentInstructions[spec.id] = config.allInstructions
         let primer = primer
         let mcpServers = mcpServers
+        let meetingID = meeting?.id
         let started = ContinuousClock.now
         turns[spec.id] = Task {
             do {
@@ -315,6 +360,7 @@ final class Coordinator {
                 for try await _ in try await session.prompt(primer) {}
                 guard sessions[spec.id] === session else { return }
                 agentStates[spec.id] = .ready
+                if let meetingID { record(.session(.init(agent: spec, primer: primer)), meeting: meetingID) }
                 logger.info("\(spec.id, privacy: .public) ready after \(ContinuousClock.now - started, privacy: .public)")
             } catch {
                 guard !Task.isCancelled else { return }
