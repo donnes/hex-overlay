@@ -30,9 +30,50 @@ public struct HistoryLog: Sendable {
         try handle.write(contentsOf: line)
     }
 
-    private struct Line: Encodable {
+    /// Every meeting with a history file, newest first.
+    @concurrent public func meetings() async -> [MeetingHistory] {
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        return files.filter { $0.pathExtension == "jsonl" }.compactMap(Self.meeting(at:)).sorted { $0.startedAt > $1.startedAt }
+    }
+
+    private static func meeting(at url: URL) -> MeetingHistory? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let lines = data.split(separator: 0x0A).compactMap { try? decoder.decode(Line.self, from: $0) }
+        guard let first = lines.first else { return nil }
+
+        var meeting = MeetingHistory(id: url.deletingPathExtension().lastPathComponent, title: "Meeting", startedAt: first.at)
+        for line in lines {
+            switch line.event {
+            case .meeting(let started):
+                meeting.title = started.title
+                meeting.startedAt = started.startedAt
+            case .session:
+                break
+            case .request(let asked):
+                guard let request = asked.request else { continue }
+                meeting.requests.append(.init(id: asked.id, at: line.at, request: request))
+            case .attempt(let attempt):
+                meeting.requests.lastIndex { $0.id == attempt.request }.map { meeting.requests[$0].attempts.append(attempt) }
+            }
+        }
+        return meeting
+    }
+
+    private struct Line: Codable {
         let at: Date
         let event: HistoryEvent
+
+        init(at: Date, event: HistoryEvent) {
+            self.at = at
+            self.event = event
+        }
+
+        init(from decoder: any Decoder) throws {
+            at = try decoder.container(keyedBy: CodingKeys.self).decode(Date.self, forKey: .at)
+            event = try HistoryEvent(from: decoder)
+        }
 
         func encode(to encoder: any Encoder) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
@@ -44,14 +85,29 @@ public struct HistoryLog: Sendable {
     }
 }
 
-public enum HistoryEvent: Sendable, Encodable {
+/// A meeting's requests and every provider's attempt at each, read back from its history file.
+public struct MeetingHistory: Identifiable, Sendable {
+    public let id: String
+    public var title: String
+    public var startedAt: Date
+    public var requests: [Entry] = []
+
+    public struct Entry: Identifiable, Sendable {
+        public let id: UUID
+        public let at: Date
+        public let request: Request
+        public var attempts: [HistoryEvent.Attempt] = []
+    }
+}
+
+public enum HistoryEvent: Sendable, Codable {
     case meeting(Meeting)
     /// A provider started for the meeting and read its primer.
     case session(Session)
     case request(Asked)
     case attempt(Attempt)
 
-    public struct Meeting: Sendable, Encodable {
+    public struct Meeting: Sendable, Codable {
         public let title: String
         public let startedAt: Date
         public let transcript: String
@@ -63,7 +119,7 @@ public enum HistoryEvent: Sendable, Encodable {
         }
     }
 
-    public struct Session: Sendable, Encodable {
+    public struct Session: Sendable, Codable {
         public let agent: String
         public let command: String
         public let primer: String
@@ -75,7 +131,7 @@ public enum HistoryEvent: Sendable, Encodable {
         }
     }
 
-    public struct Asked: Sendable, Encodable {
+    public struct Asked: Sendable, Codable {
         public let id: UUID
         public let kind: String
         public let text: String?
@@ -96,10 +152,21 @@ public enum HistoryEvent: Sendable, Encodable {
             self.reasons = reasons.isEmpty ? nil : reasons
             self.agents = agents
         }
+
+        public var request: Request? {
+            switch (kind, text) {
+            case ("question", let text?): .question(text)
+            case ("suggest", _): .suggest
+            case ("followUps", _): .followUps
+            case ("recap", _): .recap
+            case ("custom", let text?): .custom(text)
+            default: nil
+            }
+        }
     }
 
-    public struct Attempt: Sendable, Encodable {
-        public enum Outcome: String, Sendable, Encodable {
+    public struct Attempt: Sendable, Codable {
+        public enum Outcome: String, Sendable, Codable {
             case answered
             case abstained
             case failed
@@ -148,6 +215,19 @@ public enum HistoryEvent: Sendable, Encodable {
         case .attempt(let attempt):
             try container.encode("attempt", forKey: .type)
             try attempt.encode(to: encoder)
+        }
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let type = try container.decode(String.self, forKey: .type)
+        switch type {
+        case "meeting": self = .meeting(try Meeting(from: decoder))
+        case "session": self = .session(try Session(from: decoder))
+        case "request": self = .request(try Asked(from: decoder))
+        case "attempt": self = .attempt(try Attempt(from: decoder))
+        default:
+            throw DecodingError.dataCorruptedError(forKey: .type, in: container, debugDescription: "Unknown event \(type)")
         }
     }
 

@@ -227,6 +227,18 @@ extension ButtonStyle where Self == PressableStyle {
 
 // MARK: - Answers
 
+extension Request {
+    var heading: (title: String, detail: String?) {
+        switch self {
+        case .question(let text): ("They asked", text)
+        case .suggest: ("What should I say?", nil)
+        case .followUps: ("Follow-up questions", nil)
+        case .recap: ("Recap", nil)
+        case .custom(let text): ("You asked", text)
+        }
+    }
+}
+
 private struct AnswerPanel: View {
     let coordinator: Coordinator
     /// The card on screen, or nil to follow the newest.
@@ -263,14 +275,7 @@ private struct AnswerPanel: View {
     }
 
     private func header(_ request: Request, pager: some View) -> some View {
-        let (title, detail): (String, String?) =
-            switch request {
-            case .question(let text): ("They asked", text)
-            case .suggest: ("What should I say?", nil)
-            case .followUps: ("Follow-up questions", nil)
-            case .recap: ("Recap", nil)
-            case .custom(let text): ("You asked", text)
-            }
+        let (title, detail) = request.heading
         return HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: "text.bubble").foregroundStyle(.white.opacity(0.45))
             Text("\(Text(title).fontWeight(.semibold).foregroundStyle(.white.opacity(0.75)))\(detail.map { " · \($0)" } ?? "")")
@@ -381,6 +386,8 @@ private struct AnswerCard: View {
         case .streaming(let text), .done(let text), .stopped(let text):
             let suggestion = Suggestion(text)
             MarkdownText(markdown: suggestion.say)
+                .font(.system(size: 14.5))
+                .foregroundStyle(.white.opacity(0.92))
             if let note = suggestion.note {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Image(systemName: "lightbulb")
@@ -399,7 +406,7 @@ private struct AnswerCard: View {
 }
 
 /// A reply's Markdown with every block at the same size: paragraphs, headings, lists and code.
-private struct MarkdownText: View {
+struct MarkdownText: View {
     let markdown: String
 
     var body: some View {
@@ -415,13 +422,11 @@ private struct MarkdownText: View {
                         .font(.system(size: 13, design: .monospaced))
                         .padding(8)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(.white.opacity(0.06), in: .rect(cornerRadius: 6))
+                        .background(.foreground.opacity(0.06), in: .rect(cornerRadius: 6))
                 }
             }
         }
-        .font(.system(size: 14.5))
         .lineSpacing(2)
-        .foregroundStyle(.white.opacity(0.92))
         .textSelection(.enabled)
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -433,7 +438,7 @@ private struct MarkdownText: View {
 
     private func item(_ marker: String, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(marker).foregroundStyle(.white.opacity(0.5)).frame(minWidth: 12, alignment: .trailing)
+            Text(marker).foregroundStyle(.secondary).frame(minWidth: 12, alignment: .trailing)
             inline(text)
         }
     }

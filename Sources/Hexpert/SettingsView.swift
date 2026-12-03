@@ -3,7 +3,7 @@ import HexpertCore
 import SwiftUI
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general, providers, knowledge, shortcuts
+    case general, providers, knowledge, history, shortcuts
 
     var id: Self { self }
 
@@ -12,6 +12,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .general: "General"
         case .providers: "Providers"
         case .knowledge: "Knowledge Base"
+        case .history: "History"
         case .shortcuts: "Shortcuts"
         }
     }
@@ -21,6 +22,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .general: "slider.horizontal.3"
         case .providers: "sparkles"
         case .knowledge: "book.fill"
+        case .history: "clock.fill"
         case .shortcuts: "command"
         }
     }
@@ -30,6 +32,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .general: Color(white: 0.56)
         case .providers: Color(red: 0.37, green: 0.36, blue: 0.9)
         case .knowledge: .orange
+        case .history: .blue
         case .shortcuts: Color(white: 0.39)
         }
     }
@@ -39,6 +42,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .general: "name about hex screen sharing spaces suggest automatically"
         case .providers: "claude codex grok gemini antigravity copilot cursor model effort command test agent"
         case .knowledge: "instructions presets interview memories files folders facts context earlier meetings resume notes"
+        case .history: "meetings calls questions answers past previous transcript"
         case .shortcuts: "keyboard hotkey"
         }
     }
@@ -65,6 +69,7 @@ struct SettingsView: View {
                 case .general: GeneralPage(coordinator: coordinator)
                 case .providers: ProvidersPage(coordinator: coordinator)
                 case .knowledge: KnowledgePage(coordinator: coordinator)
+                case .history: HistoryPage(agents: coordinator.config.agents)
                 case .shortcuts: ShortcutsPage()
                 }
             }

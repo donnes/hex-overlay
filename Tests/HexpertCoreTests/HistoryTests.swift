@@ -31,4 +31,38 @@ struct HistoryTests {
         #expect(events[1]["outcome"]?.stringValue == "stopped")
         #expect(events[1]["firstWordsSeconds"] == .number(1.5))
     }
+
+    @Test func `a meeting's file reads back as its requests with each provider's attempts`() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "history-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let log = HistoryLog(folder: folder)
+        let started = Date(timeIntervalSince1970: 1_800_000_000)
+        let question = UUID()
+        let recap = UUID()
+
+        try log.append(.meeting(.init(title: "Acme interview", startedAt: started, transcript: folder)), meeting: "new")
+        try log.append(
+            .request(.init(id: question, request: .question("Why Swift?"), reasons: [], agents: ["claude", "codex"])),
+            meeting: "new")
+        try log.append(.request(.init(id: recap, request: .recap, reasons: [], agents: ["claude"])), meeting: "new")
+        for (agent, outcome) in [("codex", HistoryEvent.Attempt.Outcome.failed), ("claude", .answered)] {
+            try log.append(
+                .attempt(
+                    .init(
+                        request: question, agent: agent, options: [:], prompt: "TASK", outcome: outcome, text: "Because",
+                        error: outcome == .failed ? "Not signed in" : nil, firstWords: nil, duration: .seconds(2))),
+                meeting: "new")
+        }
+        try log.append(.meeting(.init(title: "Standup", startedAt: started - 86_400, transcript: folder)), meeting: "old")
+
+        let meetings = await log.meetings()
+
+        #expect(meetings.map(\.title) == ["Acme interview", "Standup"])
+        let meeting = try #require(meetings.first)
+        #expect(meeting.startedAt == started)
+        #expect(meeting.requests.map(\.request) == [.question("Why Swift?"), .recap])
+        #expect(meeting.requests[0].attempts.map(\.agent) == ["codex", "claude"])
+        #expect(meeting.requests[0].attempts[0].error == "Not signed in")
+        #expect(meeting.requests[1].attempts.isEmpty)
+    }
 }
