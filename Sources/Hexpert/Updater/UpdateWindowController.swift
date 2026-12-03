@@ -1,5 +1,5 @@
 import AppKit
-import HexOverlayCore
+import HexpertCore
 
 /// Native AppKit "Software Update" window matching macOS / Sparkle conventions.
 /// Created only while an update session is active and released when closed.
@@ -53,14 +53,14 @@ final class UpdateWindowController: NSObject, NSWindowDelegate {
             installAvailableView(release: release, currentVersion: currentVersion)
         case .downloading(let version, let fraction, let detail):
             updateProgressView(
-                title: "Downloading Hex Overlay \(version)…",
+                title: "Downloading Hexpert \(version)…",
                 detail: detail,
                 fraction: fraction,
                 canCancel: true
             )
         case .installing(let version, let detail, let canCancel):
             updateProgressView(
-                title: "Installing Hex Overlay \(version)…",
+                title: "Installing Hexpert \(version)…",
                 detail: detail,
                 fraction: nil,
                 canCancel: canCancel
@@ -140,9 +140,9 @@ final class UpdateWindowController: NSObject, NSWindowDelegate {
 
         let content = NSView()
         let icon = makeAppIconView()
-        let title = makeLabel("A new version of Hex Overlay is available!", font: .boldSystemFont(ofSize: 13))
+        let title = makeLabel("A new version of Hexpert is available!", font: .boldSystemFont(ofSize: 13))
         let subtitle = makeLabel(
-            "Hex Overlay \(release.version) is now available—you have \(currentVersion). Would you like to install it now?",
+            "Hexpert \(release.version) is now available—you have \(currentVersion). Would you like to install it now?",
             font: .systemFont(ofSize: 12),
             color: .secondaryLabelColor,
             wrapping: true

@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-/// Semantic version `major.minor.patch` as stamped on Hex Overlay releases.
+/// Semantic version `major.minor.patch` as stamped on Hexpert releases.
 public struct AppVersion: Comparable, Hashable, Sendable, CustomStringConvertible {
     public let major: Int
     public let minor: Int
@@ -38,7 +38,7 @@ public struct AppVersion: Comparable, Hashable, Sendable, CustomStringConvertibl
     }
 }
 
-/// One published Hex Overlay release on GitHub.
+/// One published Hexpert release on GitHub.
 public struct ReleaseInfo: Equatable, Sendable {
     public let version: AppVersion
     public let name: String
@@ -105,27 +105,27 @@ public enum UpdateError: LocalizedError, Equatable, Sendable {
         case .checksumMissing(let filename):
             "The release’s SHA256SUMS file doesn’t list \(filename). Your current version wasn’t changed."
         case .readOnlyInstallLocation:
-            "Hex Overlay is running from a read-only location. Move it to Applications before updating."
+            "Hexpert is running from a read-only location. Move it to Applications before updating."
         case .unwritableInstallLocation(let path):
-            "Hex Overlay doesn’t have permission to replace \(path). Download the update from GitHub to install it manually."
+            "Hexpert doesn’t have permission to replace \(path). Download the update from GitHub to install it manually."
         case .mountFailed(let detail):
             "Couldn’t open the downloaded disk image (\(detail)). Your current version wasn’t changed."
         case .appMissingInImage:
-            "The downloaded disk image doesn’t contain HexOverlay.app. Your current version wasn’t changed."
+            "The downloaded disk image doesn’t contain Hexpert.app. Your current version wasn’t changed."
         case .bundleIdentifierMismatch:
-            "The downloaded app has a different bundle identifier than this copy of Hex Overlay. Your current version wasn’t changed."
+            "The downloaded app has a different bundle identifier than this copy of Hexpert. Your current version wasn’t changed."
         case .versionMismatch:
             "The downloaded app’s version doesn’t match the release. Your current version wasn’t changed."
         case .unsignedRunningApp:
-            "This copy of Hex Overlay isn’t signed with a Developer ID, so Hex Overlay can’t verify the update’s Team ID. Download the new version from GitHub instead."
+            "This copy of Hexpert isn’t signed with a Developer ID, so Hexpert can’t verify the update’s Team ID. Download the new version from GitHub instead."
         case .signatureInvalid(let detail):
             "The downloaded app’s code signature couldn’t be verified (\(detail)). Your current version wasn’t changed."
         case .teamIdentifierMismatch:
-            "The downloaded app wasn’t signed by the same developer Team ID as this copy of Hex Overlay. Your current version wasn’t changed."
+            "The downloaded app wasn’t signed by the same developer Team ID as this copy of Hexpert. Your current version wasn’t changed."
         case .replaceFailed(let detail):
-            "Couldn’t replace Hex Overlay on disk (\(detail)). Your current version wasn’t changed."
+            "Couldn’t replace Hexpert on disk (\(detail)). Your current version wasn’t changed."
         case .relaunchFailed(let detail):
-            "Hex Overlay was updated, but couldn’t relaunch automatically (\(detail)). Open Hex Overlay again to finish."
+            "Hexpert was updated, but couldn’t relaunch automatically (\(detail)). Open Hexpert again to finish."
         case .cancelled:
             "The update was cancelled."
         }
@@ -134,8 +134,8 @@ public enum UpdateError: LocalizedError, Equatable, Sendable {
 
 /// Parses GitHub release metadata and checks SHA-256 checksums.
 public enum UpdateFeed {
-    public static let latestReleaseURL = URL(string: "https://api.github.com/repos/donnes/hex-overlay/releases/latest")!
-    public static let releasesPageURL = URL(string: "https://github.com/donnes/hex-overlay/releases")!
+    public static let latestReleaseURL = URL(string: "https://api.github.com/repos/donnes/hexpert/releases/latest")!
+    public static let releasesPageURL = URL(string: "https://github.com/donnes/hexpert/releases")!
 
     public static var currentArchitecture: String {
         #if arch(arm64)
@@ -169,7 +169,7 @@ public enum UpdateFeed {
             throw UpdateError.invalidRelease("missing release page URL")
         }
 
-        let exactName = "HexOverlay-\(version)-\(architecture).dmg"
+        let exactName = "Hexpert-\(version)-\(architecture).dmg"
         let archSuffix = "-\(architecture).dmg"
         let dmgAsset = raw.assets.first { $0.name == exactName }
             ?? raw.assets.first { $0.name.hasSuffix(archSuffix) }
@@ -188,7 +188,7 @@ public enum UpdateFeed {
 
         return ReleaseInfo(
             version: version,
-            name: (title?.isEmpty == false ? title! : "Hex Overlay \(version)"),
+            name: (title?.isEmpty == false ? title! : "Hexpert \(version)"),
             notes: raw.body ?? "",
             pageURL: pageURL,
             dmgURL: dmgURL,

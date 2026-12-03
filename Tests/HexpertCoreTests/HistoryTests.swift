@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import HexOverlayCore
+@testable import HexpertCore
 
 struct HistoryTests {
     @Test func `each event appends a typed line to the meeting's file`() throws {

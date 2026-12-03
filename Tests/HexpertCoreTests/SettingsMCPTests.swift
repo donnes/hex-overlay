@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import HexOverlayCore
+@testable import HexpertCore
 
 final class SettingsMCPTests {
     let folder = FileManager.default.temporaryDirectory.appending(path: "settings-mcp-\(UUID())")

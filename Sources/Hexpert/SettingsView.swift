@@ -1,5 +1,5 @@
 import AppKit
-import HexOverlayCore
+import HexpertCore
 import SwiftUI
 
 enum SettingsPage: String, CaseIterable, Identifiable {

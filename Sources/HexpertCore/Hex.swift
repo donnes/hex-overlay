@@ -30,7 +30,7 @@ public struct Hex: Sendable {
         try Self.recordingMeeting(fromListJSON: run(["meetings", "list", "--json", "--limit", "1"]))
     }
 
-    /// The Hex settings Hex Overlay relies on: meetings on, a calendar reminder before each call, and
+    /// The Hex settings Hexpert relies on: meetings on, a calendar reminder before each call, and
     /// recording that stops when the call ends.
     public static let meetingSettings: [String: JSONValue] = [
         "meetings.enabled": true,
@@ -109,7 +109,7 @@ public enum ShellEnvironment {
     }
 
     private static func loginShellPath(shell: String) -> String? {
-        let marker = "__HEX_OVERLAY_PATH__"
+        let marker = "__HEXPERT_PATH__"
         let process = Process()
         process.executableURL = URL(fileURLWithPath: shell)
         process.arguments = ["-ilc", "printf '\(marker)%s\(marker)' \"$PATH\""]

@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import HexOverlayCore
+@testable import HexpertCore
 
 struct TranscriptTests {
     let header = #"{"covered_ms":{"system":2499280,"microphone":2499280}}"#

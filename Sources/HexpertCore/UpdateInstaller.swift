@@ -29,7 +29,7 @@ public enum UpdateInstallPreflight {
     }
 }
 
-/// Verifies a downloaded DMG, extracts and stages HexOverlay.app on the target volume, verifies its
+/// Verifies a downloaded DMG, extracts and stages Hexpert.app on the target volume, verifies its
 /// code signature against the running app, and swaps the bundle atomically.
 public enum UpdateInstaller {
     public static func install(
@@ -60,7 +60,7 @@ public enum UpdateInstaller {
         try checkCancel()
 
         stageChange?(.openingDiskImage)
-        let mountDir = fm.temporaryDirectory.appending(path: "hex-overlay-mount-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let mountDir = fm.temporaryDirectory.appending(path: "hexpert-mount-\(UUID().uuidString)", directoryHint: .isDirectory)
         try fm.createDirectory(at: mountDir, withIntermediateDirectories: true)
         var mounted = false
         defer {
@@ -123,7 +123,7 @@ public enum UpdateInstaller {
     }
 
     private static func locateApp(in mountDir: URL, expectedBundleID: String, fileManager: FileManager) throws -> URL {
-        let preferred = mountDir.appending(path: "HexOverlay.app", directoryHint: .isDirectory)
+        let preferred = mountDir.appending(path: "Hexpert.app", directoryHint: .isDirectory)
         if isPlainDirectory(preferred) { return preferred }
 
         let entries = (try? fileManager.contentsOfDirectory(at: mountDir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
@@ -205,7 +205,7 @@ public enum UpdateInstaller {
     }
 }
 
-/// Waits for the old Hex Overlay process to exit, then launches the newly installed app bundle.
+/// Waits for the old Hexpert process to exit, then launches the newly installed app bundle.
 public enum AppRelauncher {
     public static func relaunch(appURL: URL, afterPID pid: Int32 = ProcessInfo.processInfo.processIdentifier) throws {
         let helper = Process()

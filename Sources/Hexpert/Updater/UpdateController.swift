@@ -1,9 +1,9 @@
 import AppKit
 import OSLog
 import os
-import HexOverlayCore
+import HexpertCore
 
-private let updateLog = Logger(subsystem: "dev.donnes.hex-overlay", category: "updater")
+private let updateLog = Logger(subsystem: "dev.donnes.hexpert", category: "updater")
 
 /// Coordinates one user-initiated update session: check -> prompt -> download -> verify -> install -> relaunch.
 /// Created for each check, from "Check for Updates…" or the daily check, and released once the session ends.
@@ -29,7 +29,7 @@ final class UpdateController: NSObject {
     init(
         currentVersion: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0",
         currentAppURL: URL = Bundle.main.bundleURL,
-        bundleID: String = Bundle.main.bundleIdentifier ?? "dev.donnes.hex-overlay",
+        bundleID: String = Bundle.main.bundleIdentifier ?? "dev.donnes.hexpert",
         openURL: @escaping (URL) -> Void,
         onFinish: @escaping () -> Void
     ) {
@@ -107,7 +107,7 @@ final class UpdateController: NSObject {
         } catch {
             windowController.close()
             showErrorAlert(
-                title: "Couldn’t Install Hex Overlay \(release.version)",
+                title: "Couldn’t Install Hexpert \(release.version)",
                 message: error.localizedDescription,
                 releasesURL: release.pageURL
             )
@@ -116,7 +116,7 @@ final class UpdateController: NSObject {
         }
 
         let workDir = FileManager.default.temporaryDirectory.appending(
-            path: "hex-overlay-update-\(UUID().uuidString)",
+            path: "hexpert-update-\(UUID().uuidString)",
             directoryHint: .isDirectory
         )
         do {
@@ -125,7 +125,7 @@ final class UpdateController: NSObject {
         } catch {
             windowController.close()
             showErrorAlert(
-                title: "Couldn’t Download Hex Overlay \(release.version)",
+                title: "Couldn’t Download Hexpert \(release.version)",
                 message: "Couldn’t create a temporary folder for the download (\(error.localizedDescription)). Your current version wasn’t changed.",
                 releasesURL: release.pageURL
             )
@@ -175,7 +175,7 @@ final class UpdateController: NSObject {
                 self.cleanupTempDir()
                 self.windowController.show(.installing(
                     version: release.version.description,
-                    detail: "Relaunching Hex Overlay…",
+                    detail: "Relaunching Hexpert…",
                     canCancel: false
                 ))
 
@@ -193,7 +193,7 @@ final class UpdateController: NSObject {
                 updateLog.error("Update install failed: \(error.localizedDescription, privacy: .public)")
                 self.windowController.close()
                 self.showErrorAlert(
-                    title: "Couldn’t Install Hex Overlay \(release.version)",
+                    title: "Couldn’t Install Hexpert \(release.version)",
                     message: error.localizedDescription,
                     releasesURL: release.pageURL
                 )
@@ -212,7 +212,7 @@ final class UpdateController: NSObject {
         case .verifyingSignature:
             windowController.show(.installing(version: version, detail: "Verifying signature…", canCancel: true))
         case .replacingApp:
-            windowController.show(.installing(version: version, detail: "Replacing Hex Overlay…", canCancel: false))
+            windowController.show(.installing(version: version, detail: "Replacing Hexpert…", canCancel: false))
         }
     }
 
@@ -263,7 +263,7 @@ final class UpdateController: NSObject {
         var request = URLRequest(url: UpdateFeed.latestReleaseURL)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
-        request.setValue("HexOverlay/\(currentVersionString)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Hexpert/\(currentVersionString)", forHTTPHeaderField: "User-Agent")
 
         let (data, response) = try await session.data(for: request)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
@@ -279,7 +279,7 @@ final class UpdateController: NSObject {
         let session = self.session ?? makeSession()
         self.session = session
         var request = URLRequest(url: checksumsURL)
-        request.setValue("HexOverlay/\(currentVersionString)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Hexpert/\(currentVersionString)", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await session.data(for: request)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             throw UpdateError.httpStatus(http.statusCode)
@@ -325,7 +325,7 @@ final class UpdateController: NSObject {
             self.session = dlSession
 
             var request = URLRequest(url: release.dmgURL)
-            request.setValue("HexOverlay/\(self.currentVersionString)", forHTTPHeaderField: "User-Agent")
+            request.setValue("Hexpert/\(self.currentVersionString)", forHTTPHeaderField: "User-Agent")
             let task = dlSession.downloadTask(with: request)
             self.downloadTask = task
             task.resume()
@@ -354,7 +354,7 @@ final class UpdateController: NSObject {
         let alert = NSAlert()
         alert.alertStyle = .informational
         alert.messageText = "You’re up to date!"
-        alert.informativeText = "Hex Overlay \(version) is currently the newest version available."
+        alert.informativeText = "Hexpert \(version) is currently the newest version available."
         alert.addButton(withTitle: "OK")
         alert.addButton(withTitle: "Version History")
         return alert
@@ -384,7 +384,7 @@ final class UpdateController: NSObject {
             return updateError.localizedDescription
         }
         if let urlError = error as? URLError {
-            return "Hex Overlay couldn’t reach GitHub to check for updates (\(urlError.localizedDescription)). Check your internet connection and try again."
+            return "Hexpert couldn’t reach GitHub to check for updates (\(urlError.localizedDescription)). Check your internet connection and try again."
         }
         return error.localizedDescription
     }

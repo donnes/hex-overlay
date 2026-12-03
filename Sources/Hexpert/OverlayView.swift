@@ -1,4 +1,4 @@
-import HexOverlayCore
+import HexpertCore
 import SwiftUI
 
 struct OverlayView: View {

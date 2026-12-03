@@ -1,17 +1,32 @@
 import Foundation
-import HexOverlayCore
+import HexpertCore
 import os
 
 enum ConfigFile {
-    private static let logger = Logger(subsystem: "dev.donnes.hex-overlay", category: "config")
+    private static let logger = Logger(subsystem: "dev.donnes.hexpert", category: "config")
     private static let home = FileManager.default.homeDirectoryForCurrentUser
 
     static let store = ConfigStore.standard
-    static let workspace = home.appending(path: "Library/Application Support/HexOverlay/workspace")
-    static let history = home.appending(path: "Library/Application Support/HexOverlay/history")
+    static let workspace = home.appending(path: "Library/Application Support/Hexpert/workspace")
+    static let history = home.appending(path: "Library/Application Support/Hexpert/history")
 
     static func logURL(for name: String) -> URL {
-        home.appending(path: "Library/Logs/HexOverlay/\(name).log")
+        home.appending(path: "Library/Logs/Hexpert/\(name).log")
+    }
+
+    /// Hexpert was named Hex Overlay through 0.1.2. Moves that name's settings and history once.
+    static func moveHexOverlayData() {
+        do {
+            try store.moveIn(from: home.appending(path: ".config/hex-overlay"))
+            let support = workspace.deletingLastPathComponent()
+            let legacySupport = home.appending(path: "Library/Application Support/HexOverlay")
+            let fileManager = FileManager.default
+            if !fileManager.fileExists(atPath: support.path), fileManager.fileExists(atPath: legacySupport.path) {
+                try fileManager.moveItem(at: legacySupport, to: support)
+            }
+        } catch {
+            logger.error("Couldn't move Hex Overlay's data: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     /// Reads the config, writing the defaults on first launch. A file that doesn't load is left alone.
@@ -46,7 +61,7 @@ enum OptionsCache {
     }
 
     private static let url = FileManager.default.homeDirectoryForCurrentUser
-        .appending(path: "Library/Caches/HexOverlay/provider-options.json")
+        .appending(path: "Library/Caches/Hexpert/provider-options.json")
 
     static func load() -> [String: Entry] {
         guard let data = try? Data(contentsOf: url) else { return [:] }

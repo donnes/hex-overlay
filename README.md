@@ -1,4 +1,4 @@
-# Hex Overlay
+# Hexpert
 
 A macOS overlay that suggests what to say during a call. It reads the live transcript of a meeting Hex is recording, sends the other side's questions to several AI agents in parallel, and shows their answers in a small floating panel that stays out of screen shares.
 
@@ -16,15 +16,15 @@ API keys like `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` are removed from the agen
 ## Build and run
 
 ```sh
-git clone git@github.com:donnes/hex-overlay.git
-cd hex-overlay
+git clone git@github.com:donnes/hexpert.git
+cd hexpert
 scripts/build-app.sh
-open build/HexOverlay.app
+open build/Hexpert.app
 ```
 
-`scripts/build-app.sh debug` builds a debug version. To keep the app, copy `build/HexOverlay.app` into `/Applications`.
+`scripts/build-app.sh debug` builds a debug version. To keep the app, copy `build/Hexpert.app` into `/Applications`.
 
-The app lives in the menu bar. On first launch, Set Up Hex Overlay walks through installing Hex, turning on its meeting settings (meetings, a calendar reminder 1 minute before each call, and stopping the recording when the call ends), checking that each provider is signed in, and your name. It comes back whenever Hex is missing.
+The app lives in the menu bar. On first launch, Set Up Hexpert walks through installing Hex, turning on its meeting settings (meetings, a calendar reminder 1 minute before each call, and stopping the recording when the call ends), checking that each provider is signed in, and your name. It comes back whenever Hex is missing.
 
 ## Set up
 
@@ -36,14 +36,14 @@ Open Settings from the menu bar icon or the gear on the overlay.
 
 ### Set up with an agent
 
-Hex Overlay includes an MCP server, so an agent like Claude Code or Codex can fill in your profile, quick facts, instructions and knowledge files for you. Add it to your agent:
+Hexpert includes an MCP server, so an agent like Claude Code or Codex can fill in your profile, quick facts, instructions and knowledge files for you. Add it to your agent:
 
 ```sh
-claude mcp add hex-overlay -- /Applications/HexOverlay.app/Contents/MacOS/HexOverlay mcp
-codex mcp add hex-overlay -- /Applications/HexOverlay.app/Contents/MacOS/HexOverlay mcp
+claude mcp add hexpert -- /Applications/Hexpert.app/Contents/MacOS/Hexpert mcp
+codex mcp add hexpert -- /Applications/Hexpert.app/Contents/MacOS/Hexpert mcp
 ```
 
-For other agents, run `/Applications/HexOverlay.app/Contents/MacOS/HexOverlay` with the argument `mcp` as a stdio server. Then ask something like "set up Hex Overlay for my interview at Acme using my resume in ~/Documents".
+For other agents, run `/Applications/Hexpert.app/Contents/MacOS/Hexpert` with the argument `mcp` as a stdio server. Then ask something like "set up Hexpert for my interview at Acme using my resume in ~/Documents".
 
 | Tool | What it does |
 | --- | --- |
@@ -51,9 +51,9 @@ For other agents, run `/Applications/HexOverlay.app/Contents/MacOS/HexOverlay` w
 | `update_settings` | Changes any of those settings |
 | `add_knowledge` | Adds files or folders to the knowledge base |
 | `remove_knowledge` | Removes files or folders from the knowledge base |
-| `write_note` | Saves a Markdown note, such as research about the company, to `~/.config/hex-overlay/notes/` and adds that folder to the knowledge base |
+| `write_note` | Saves a Markdown note, such as research about the company, to `~/.config/hexpert/notes/` and adds that folder to the knowledge base |
 
-The server edits `~/.config/hex-overlay/config.json`, and a running Hex Overlay picks up the change within a couple of seconds. Knowledge files are read again when each meeting starts.
+The server edits `~/.config/hexpert/config.json`, and a running Hexpert picks up the change within a couple of seconds. Knowledge files are read again when each meeting starts.
 
 ## Use it
 
@@ -66,16 +66,16 @@ Start recording a meeting in Hex. The overlay picks it up, primes every enabled 
 
 Drag the overlay to snap it to a corner or edge. You can also type a private question into it. Use the arrows next to the question to go back to earlier ones from the same call.
 
-Hex Overlay checks GitHub for a new version once a day, and from Check for Updates… in the menu bar. It installs an update only when it's signed by the same developer.
+Hexpert checks GitHub for a new version once a day, and from Check for Updates… in the menu bar. It installs an update only when it's signed by the same developer.
 
 ## Files
 
 | Path | What it holds |
 | --- | --- |
-| `~/.config/hex-overlay/config.json` | Settings |
-| `~/Library/Application Support/HexOverlay/history/` | One JSON Lines file per meeting with every request, each provider's primer and every provider's attempt: prompt, reply, outcome, model options and timings |
-| `~/Library/Caches/HexOverlay/provider-options.json` | Cached model and reasoning options for each provider |
-| `~/Library/Logs/HexOverlay/` | One log per provider, useful when Test fails |
+| `~/.config/hexpert/config.json` | Settings |
+| `~/Library/Application Support/Hexpert/history/` | One JSON Lines file per meeting with every request, each provider's primer and every provider's attempt: prompt, reply, outcome, model options and timings |
+| `~/Library/Caches/Hexpert/provider-options.json` | Cached model and reasoning options for each provider |
+| `~/Library/Logs/Hexpert/` | One log per provider, useful when Test fails |
 
 ## Release
 

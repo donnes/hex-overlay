@@ -58,9 +58,9 @@ public struct SettingsMCP: Sendable {
             return [
                 "protocolVersion": .string(version),
                 "capabilities": ["tools": [:]],
-                "serverInfo": ["name": "hex-overlay", "title": "Hex Overlay", "version": .string(self.version)],
+                "serverInfo": ["name": "hexpert", "title": "Hexpert", "version": .string(self.version)],
                 "instructions": """
-                    Hex Overlay suggests what the user can say during a call, using answers from several AI agents. \
+                    Hexpert suggests what the user can say during a call, using answers from several AI agents. \
                     These tools set what those agents know: the user's profile, quick facts, instructions and \
                     knowledge files. Read the settings before changing them. Profile, facts and knowledge reach the \
                     agents when the next meeting starts; instructions apply from the next question.
@@ -101,9 +101,9 @@ public struct SettingsMCP: Sendable {
         private var description: String {
             switch self {
             case .getSettings:
-                "Read Hex Overlay's settings: the user's profile, quick facts, instructions, instruction presets, knowledge sources with how many files and tokens each one gives the agents, and the overlay's behavior."
+                "Read Hexpert's settings: the user's profile, quick facts, instructions, instruction presets, knowledge sources with how many files and tokens each one gives the agents, and the overlay's behavior."
             case .updateSettings:
-                "Change any of Hex Overlay's settings. Pass only the ones to change. Text settings replace the whole value, so read them first to keep what's there."
+                "Change any of Hexpert's settings. Pass only the ones to change. Text settings replace the whole value, so read them first to keep what's there."
             case .addKnowledge:
                 "Add files or folders whose text every agent reads before a call, such as a resume, a job description or notes about the company. Reads Markdown, plain text, CSV, JSON, YAML and PDF; a folder adds its readable files, including subfolders."
             case .removeKnowledge:

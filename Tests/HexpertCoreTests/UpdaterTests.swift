@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import HexOverlayCore
+@testable import HexpertCore
 
 @Test(arguments: [
     ("0.1.0", AppVersion(major: 0, minor: 1, patch: 0)),
@@ -33,22 +33,22 @@ func versionParsing(raw: String, expected: AppVersion?) {
     let json = Data(#"""
     {
       "tag_name": "v0.1.1",
-      "name": "Hex Overlay 0.1.1",
+      "name": "Hexpert 0.1.1",
       "body": "**v0.1.1** · 1 change\n\n## Highlights\nWildcards.\n\n<details>\n<summary>Full changelog</summary>\n\n- feat(macos): wildcards\n\n</details>\n",
-      "html_url": "https://github.com/donnes/hex-overlay/releases/tag/v0.1.1",
+      "html_url": "https://github.com/donnes/hexpert/releases/tag/v0.1.1",
       "draft": false,
       "prerelease": false,
       "assets": [
         {
           "name": "SHA256SUMS",
           "size": 93,
-          "browser_download_url": "https://github.com/donnes/hex-overlay/releases/download/v0.1.1/SHA256SUMS"
+          "browser_download_url": "https://github.com/donnes/hexpert/releases/download/v0.1.1/SHA256SUMS"
         },
         {
-          "name": "HexOverlay-0.1.1-arm64.dmg",
+          "name": "Hexpert-0.1.1-arm64.dmg",
           "size": 1799624,
           "digest": "sha256:526bc5af2528f2e2ce197f055c4a50877afb9d4f029a027c85b52ccf3be1978e",
-          "browser_download_url": "https://github.com/donnes/hex-overlay/releases/download/v0.1.1/HexOverlay-0.1.1-arm64.dmg"
+          "browser_download_url": "https://github.com/donnes/hexpert/releases/download/v0.1.1/Hexpert-0.1.1-arm64.dmg"
         }
       ]
     }
@@ -56,7 +56,7 @@ func versionParsing(raw: String, expected: AppVersion?) {
 
     let release = try UpdateFeed.parseLatestRelease(json, architecture: "arm64")
     #expect(release.version == AppVersion(major: 0, minor: 1, patch: 1))
-    #expect(release.dmgName == "HexOverlay-0.1.1-arm64.dmg")
+    #expect(release.dmgName == "Hexpert-0.1.1-arm64.dmg")
     #expect(release.dmgSize == 1_799_624)
     #expect(release.sha256 == "526bc5af2528f2e2ce197f055c4a50877afb9d4f029a027c85b52ccf3be1978e")
     #expect(release.checksumsURL?.lastPathComponent == "SHA256SUMS")
@@ -65,7 +65,7 @@ func versionParsing(raw: String, expected: AppVersion?) {
 
     // Prerelease is rejected.
     let prerelease = Data(#"""
-    {"tag_name":"v0.2.0","html_url":"https://github.com/donnes/hex-overlay/releases/tag/v0.2.0","draft":false,"prerelease":true,"assets":[{"name":"HexOverlay-0.2.0-arm64.dmg","browser_download_url":"https://github.com/donnes/hex-overlay/releases/download/v0.2.0/HexOverlay-0.2.0-arm64.dmg"}]}
+    {"tag_name":"v0.2.0","html_url":"https://github.com/donnes/hexpert/releases/tag/v0.2.0","draft":false,"prerelease":true,"assets":[{"name":"Hexpert-0.2.0-arm64.dmg","browser_download_url":"https://github.com/donnes/hexpert/releases/download/v0.2.0/Hexpert-0.2.0-arm64.dmg"}]}
     """#.utf8)
     #expect(throws: UpdateError.self) {
         try UpdateFeed.parseLatestRelease(prerelease, architecture: "arm64")
@@ -73,7 +73,7 @@ func versionParsing(raw: String, expected: AppVersion?) {
 
     // Non-HTTPS download URL is rejected.
     let insecure = Data(#"""
-    {"tag_name":"v0.2.0","html_url":"https://github.com/donnes/hex-overlay/releases/tag/v0.2.0","draft":false,"prerelease":false,"assets":[{"name":"HexOverlay-0.2.0-arm64.dmg","browser_download_url":"http://example.com/HexOverlay-0.2.0-arm64.dmg"}]}
+    {"tag_name":"v0.2.0","html_url":"https://github.com/donnes/hexpert/releases/tag/v0.2.0","draft":false,"prerelease":false,"assets":[{"name":"Hexpert-0.2.0-arm64.dmg","browser_download_url":"http://example.com/Hexpert-0.2.0-arm64.dmg"}]}
     """#.utf8)
     #expect(throws: UpdateError.self) {
         try UpdateFeed.parseLatestRelease(insecure, architecture: "arm64")
@@ -82,21 +82,21 @@ func versionParsing(raw: String, expected: AppVersion?) {
 
 @Test func checksumsParseAndVerifyOnDisk() throws {
     let sums = """
-    526bc5af2528f2e2ce197f055c4a50877afb9d4f029a027c85b52ccf3be1978e  HexOverlay-0.1.1-arm64.dmg
+    526bc5af2528f2e2ce197f055c4a50877afb9d4f029a027c85b52ccf3be1978e  Hexpert-0.1.1-arm64.dmg
     0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef *Other.dmg
     """
-    #expect(UpdateFeed.parseSHA256Sums(sums, filename: "HexOverlay-0.1.1-arm64.dmg")
+    #expect(UpdateFeed.parseSHA256Sums(sums, filename: "Hexpert-0.1.1-arm64.dmg")
         == "526bc5af2528f2e2ce197f055c4a50877afb9d4f029a027c85b52ccf3be1978e")
     #expect(UpdateFeed.parseSHA256Sums(sums, filename: "Other.dmg")
         == "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
     #expect(UpdateFeed.parseSHA256Sums(sums, filename: "Missing.dmg") == nil)
 
-    let dir = FileManager.default.temporaryDirectory.appending(path: "hex-overlay-sha-\(UUID().uuidString)")
+    let dir = FileManager.default.temporaryDirectory.appending(path: "hexpert-sha-\(UUID().uuidString)")
     defer { try? FileManager.default.removeItem(at: dir) }
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     let file = dir.appending(path: "sample.bin")
-    try Data("hex-overlay".utf8).write(to: file)
-    let expected = "93fdb938e86e1912b7516a991d649237b6b7edc26b1b3878af8f16b9cebab5fa"
+    try Data("hexpert".utf8).write(to: file)
+    let expected = "3942162842ce209ccfcc6c74b5bcadb57098d35a2b088f09246df25117107e43"
     #expect(try UpdateFeed.sha256Hex(of: file) == expected)
 }
 
@@ -124,7 +124,7 @@ func versionParsing(raw: String, expected: AppVersion?) {
 
 @Test func signaturePolicyRequiresMatchingDeveloperIDAndTeam() throws {
     let running = BundleSigningInfo(
-        bundleIdentifier: "dev.donnes.hex-overlay",
+        bundleIdentifier: "dev.donnes.hexpert",
         teamIdentifier: "YNNZS92R87",
         isValid: true,
         satisfiesDeveloperID: true
@@ -133,7 +133,7 @@ func versionParsing(raw: String, expected: AppVersion?) {
     try CodeSignaturePolicy.validate(candidate: good, against: running)
 
     let wrongTeam = BundleSigningInfo(
-        bundleIdentifier: "dev.donnes.hex-overlay",
+        bundleIdentifier: "dev.donnes.hexpert",
         teamIdentifier: "OTHERTEAM1",
         isValid: true,
         satisfiesDeveloperID: true
@@ -148,12 +148,12 @@ func versionParsing(raw: String, expected: AppVersion?) {
         isValid: true,
         satisfiesDeveloperID: true
     )
-    #expect(throws: UpdateError.bundleIdentifierMismatch(expected: "dev.donnes.hex-overlay", actual: "com.evil.app")) {
+    #expect(throws: UpdateError.bundleIdentifierMismatch(expected: "dev.donnes.hexpert", actual: "com.evil.app")) {
         try CodeSignaturePolicy.validate(candidate: wrongBundle, against: running)
     }
 
     let adHocCandidate = BundleSigningInfo(
-        bundleIdentifier: "dev.donnes.hex-overlay",
+        bundleIdentifier: "dev.donnes.hexpert",
         teamIdentifier: nil,
         isValid: true,
         satisfiesDeveloperID: false
@@ -163,7 +163,7 @@ func versionParsing(raw: String, expected: AppVersion?) {
     }
 
     let adHocRunning = BundleSigningInfo(
-        bundleIdentifier: "dev.donnes.hex-overlay",
+        bundleIdentifier: "dev.donnes.hexpert",
         teamIdentifier: nil,
         isValid: true,
         satisfiesDeveloperID: false
@@ -174,13 +174,13 @@ func versionParsing(raw: String, expected: AppVersion?) {
 }
 
 @Test func codeSignatureVerifierDetectsTamperedBundle() throws {
-    let root = FileManager.default.temporaryDirectory.appending(path: "hex-overlay-sig-\(UUID().uuidString)")
+    let root = FileManager.default.temporaryDirectory.appending(path: "hexpert-sig-\(UUID().uuidString)")
     defer { try? FileManager.default.removeItem(at: root) }
-    let app = try makeSignedDummyApp(at: root.appending(path: "HexOverlay.app"), version: "0.2.0", bundleID: "dev.donnes.hex-overlay.test")
+    let app = try makeSignedDummyApp(at: root.appending(path: "Hexpert.app"), version: "0.2.0", bundleID: "dev.donnes.hexpert.test")
 
     let valid = try CodeSignatureVerifier.signingInfo(for: app)
     #expect(valid.isValid)
-    #expect(valid.bundleIdentifier == "dev.donnes.hex-overlay.test")
+    #expect(valid.bundleIdentifier == "dev.donnes.hexpert.test")
     #expect(valid.teamIdentifier == nil)
     #expect(!valid.satisfiesDeveloperID)
 
@@ -192,15 +192,15 @@ func versionParsing(raw: String, expected: AppVersion?) {
 }
 
 @Test func installerAtomicallyReplacesAppAndLeavesOriginalIntactOnFailure() throws {
-    let root = FileManager.default.temporaryDirectory.appending(path: "hex-overlay-install-\(UUID().uuidString)")
+    let root = FileManager.default.temporaryDirectory.appending(path: "hexpert-install-\(UUID().uuidString)")
     defer { try? FileManager.default.removeItem(at: root) }
 
-    let installedApp = try makeSignedDummyApp(at: root.appending(path: "InstallDir/HexOverlay.app"), version: "0.1.0", bundleID: "dev.donnes.hex-overlay.test")
+    let installedApp = try makeSignedDummyApp(at: root.appending(path: "InstallDir/Hexpert.app"), version: "0.1.0", bundleID: "dev.donnes.hexpert.test")
     let stageDir = root.appending(path: "dmg-stage")
-    _ = try makeSignedDummyApp(at: stageDir.appending(path: "HexOverlay.app"), version: "0.2.0", bundleID: "dev.donnes.hex-overlay.test")
+    _ = try makeSignedDummyApp(at: stageDir.appending(path: "Hexpert.app"), version: "0.2.0", bundleID: "dev.donnes.hexpert.test")
 
-    let dmg = root.appending(path: "HexOverlay-0.2.0-arm64.dmg")
-    try runTool("/usr/bin/hdiutil", ["create", "-quiet", "-volname", "Hex Overlay", "-srcfolder", stageDir.path, "-format", "UDZO", "-fs", "APFS", dmg.path])
+    let dmg = root.appending(path: "Hexpert-0.2.0-arm64.dmg")
+    try runTool("/usr/bin/hdiutil", ["create", "-quiet", "-volname", "Hexpert", "-srcfolder", stageDir.path, "-format", "UDZO", "-fs", "APFS", dmg.path])
     let realSHA = try UpdateFeed.sha256Hex(of: dmg)
 
     // 1. Bad SHA-256 fails and leaves 0.1.0 untouched.
@@ -209,7 +209,7 @@ func versionParsing(raw: String, expected: AppVersion?) {
             dmgURL: dmg,
             expectedSHA256: String(repeating: "0", count: 64),
             expectedVersion: AppVersion(major: 0, minor: 2, patch: 0),
-            expectedBundleID: "dev.donnes.hex-overlay.test",
+            expectedBundleID: "dev.donnes.hexpert.test",
             replacing: installedApp,
             verifySignature: { _, _ in }
         )
@@ -222,7 +222,7 @@ func versionParsing(raw: String, expected: AppVersion?) {
             dmgURL: dmg,
             expectedSHA256: realSHA,
             expectedVersion: AppVersion(major: 0, minor: 2, patch: 0),
-            expectedBundleID: "dev.donnes.hex-overlay.test",
+            expectedBundleID: "dev.donnes.hexpert.test",
             replacing: installedApp,
             verifySignature: { _, _ in throw UpdateError.teamIdentifierMismatch(expected: "TEAM1", actual: "TEAM2") }
         )
@@ -235,7 +235,7 @@ func versionParsing(raw: String, expected: AppVersion?) {
             dmgURL: dmg,
             expectedSHA256: realSHA,
             expectedVersion: AppVersion(major: 0, minor: 3, patch: 0),
-            expectedBundleID: "dev.donnes.hex-overlay.test",
+            expectedBundleID: "dev.donnes.hexpert.test",
             replacing: installedApp,
             verifySignature: { _, _ in }
         )
@@ -247,7 +247,7 @@ func versionParsing(raw: String, expected: AppVersion?) {
         dmgURL: dmg,
         expectedSHA256: realSHA,
         expectedVersion: AppVersion(major: 0, minor: 2, patch: 0),
-        expectedBundleID: "dev.donnes.hex-overlay.test",
+        expectedBundleID: "dev.donnes.hexpert.test",
         replacing: installedApp,
         verifySignature: { candidate, _ in
             let info = try CodeSignatureVerifier.signingInfo(for: candidate)
@@ -259,7 +259,7 @@ func versionParsing(raw: String, expected: AppVersion?) {
     // 5. Translocated path is rejected by preflight.
     #expect(throws: UpdateError.self) {
         try UpdateInstallPreflight.checkCanReplace(
-            appURL: URL(filePath: "/private/var/folders/xx/T/AppTranslocation/ABC/d/HexOverlay.app")
+            appURL: URL(filePath: "/private/var/folders/xx/T/AppTranslocation/ABC/d/Hexpert.app")
         )
     }
 }
@@ -274,7 +274,7 @@ private func makeSignedDummyApp(at url: URL, version: String, bundleID: String) 
     try fm.createDirectory(at: resources, withIntermediateDirectories: true)
 
     // Copy a tiny signed system executable (/usr/bin/true) so codesign seals a real Mach-O binary.
-    let binary = macos.appending(path: "HexOverlay")
+    let binary = macos.appending(path: "Hexpert")
     try fm.copyItem(at: URL(filePath: "/usr/bin/true"), to: binary)
     try Data("v\(version)".utf8).write(to: resources.appending(path: "marker.txt"))
 
@@ -284,7 +284,7 @@ private func makeSignedDummyApp(at url: URL, version: String, bundleID: String) 
     <plist version="1.0">
     <dict>
         <key>CFBundleIdentifier</key><string>\(bundleID)</string>
-        <key>CFBundleExecutable</key><string>HexOverlay</string>
+        <key>CFBundleExecutable</key><string>Hexpert</string>
         <key>CFBundlePackageType</key><string>APPL</string>
         <key>CFBundleShortVersionString</key><string>\(version)</string>
         <key>CFBundleVersion</key><string>\(version)</string>

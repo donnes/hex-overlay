@@ -1,8 +1,8 @@
 import AppKit
-import HexOverlayCore
+import HexpertCore
 import SwiftUI
 
-/// Set Up Hex Overlay: installs Hex, turns on its meeting settings, checks the providers and asks for a name.
+/// Set Up Hexpert: installs Hex, turns on its meeting settings, checks the providers and asks for a name.
 struct SetupView: View {
     let coordinator: Coordinator
     let finish: () -> Void
@@ -23,7 +23,7 @@ struct SetupView: View {
             Section {
                 HStack(spacing: 14) {
                     Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 52, height: 52)
-                    Text("Set Up Hex Overlay").font(.title2.weight(.semibold))
+                    Text("Set Up Hexpert").font(.title2.weight(.semibold))
                 }
             }
             Section {
@@ -37,7 +37,7 @@ struct SetupView: View {
         }
         .formStyle(.grouped)
         .safeAreaInset(edge: .bottom) {
-            Button("Start Using Hex Overlay", action: finish)
+            Button("Start Using Hexpert", action: finish)
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .keyboardShortcut(.defaultAction)

@@ -18,7 +18,7 @@ version=$1 previous=$2 commit=$3 output=$4
 range=${previous:+$previous..}$commit
 
 read -r -d '' instructions <<'PROMPT' || true
-You write release notes for Hex Overlay, a macOS overlay that suggests what to say during a call. It reads the live transcript of a meeting Hex is recording and shows answers from several AI agents that run on the user's own subscriptions.
+You write release notes for Hexpert, a macOS overlay that suggests what to say during a call. It reads the live transcript of a meeting Hex is recording and shows answers from several AI agents that run on the user's own subscriptions.
 
 You get the commits since the last release, oldest first. Output Markdown in exactly this shape and nothing else:
 

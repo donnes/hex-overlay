@@ -1,5 +1,5 @@
 import AppKit
-import HexOverlayCore
+import HexpertCore
 import SwiftUI
 
 /// A floating panel that doesn't activate the app, so the call keeps focus. It only becomes key when the ask

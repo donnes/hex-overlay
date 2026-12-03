@@ -100,7 +100,7 @@ public struct OverlayConfig: Codable, Sendable, Equatable {
     public var position: OverlayPosition
     public var hexPath: String
     public var agents: [AgentSpec]
-    /// Whether the user finished Set Up Hex Overlay.
+    /// Whether the user finished Set Up Hexpert.
     public var setupComplete: Bool
 
     public static func defaults(name: String) -> OverlayConfig {

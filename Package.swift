@@ -7,16 +7,16 @@ let concurrency: [SwiftSetting] = [
 ]
 
 let package = Package(
-    name: "HexOverlay",
+    name: "Hexpert",
     platforms: [.macOS(.v26)],
     targets: [
         // Transcript parsing, question detection, prompts and the ACP client. Foundation only, so it tests without AppKit.
-        .target(name: "HexOverlayCore", swiftSettings: concurrency),
+        .target(name: "HexpertCore", swiftSettings: concurrency),
         .executableTarget(
-            name: "HexOverlay",
-            dependencies: ["HexOverlayCore"],
+            name: "Hexpert",
+            dependencies: ["HexpertCore"],
             swiftSettings: concurrency + [.defaultIsolation(MainActor.self)]
         ),
-        .testTarget(name: "HexOverlayCoreTests", dependencies: ["HexOverlayCore"], swiftSettings: concurrency),
+        .testTarget(name: "HexpertCoreTests", dependencies: ["HexpertCore"], swiftSettings: concurrency),
     ]
 )

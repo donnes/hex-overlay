@@ -115,7 +115,7 @@ public actor AgentSession {
             [
                 "protocolVersion": 1,
                 "clientCapabilities": ["fs": ["readTextFile": false, "writeTextFile": false], "terminal": false],
-                "clientInfo": ["name": "hex-overlay", "version": "0.1.0"],
+                "clientInfo": ["name": "hexpert", "version": "0.1.0"],
             ]
         )
         let session = try await request(

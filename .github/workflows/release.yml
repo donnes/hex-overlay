@@ -112,7 +112,7 @@ jobs:
           security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
           printf '%s' "$APPLE_API_KEY" > "$RUNNER_TEMP/AuthKey.p8"
           {
-            echo "HEX_OVERLAY_SIGN_IDENTITY=Developer ID Application"
+            echo "HEXPERT_SIGN_IDENTITY=Developer ID Application"
             echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/AuthKey.p8"
           } >> "$GITHUB_ENV"
       - env:
@@ -159,7 +159,7 @@ jobs:
           PREVIOUS_TAG: ${{ needs.prepare.outputs.previous_tag }}
         run: |
           notes=$RUNNER_TEMP/notes.md
-          args=("v$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Hex Overlay $VERSION" --latest)
+          args=("v$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Hexpert $VERSION" --latest)
           if [[ -f "$notes" ]]; then
             args+=(--notes-file "$notes")
           else

@@ -1,5 +1,5 @@
 import Foundation
-import HexOverlayCore
+import HexpertCore
 import Observation
 import os
 
@@ -52,7 +52,7 @@ final class Coordinator {
     private(set) var knowledgeDocuments: [UUID: [KnowledgeDocument]] = [:]
     @ObservationIgnored var configDidChange: (OverlayConfig) -> Void = { _ in }
 
-    @ObservationIgnored private let logger = Logger(subsystem: "dev.donnes.hex-overlay", category: "coordinator")
+    @ObservationIgnored private let logger = Logger(subsystem: "dev.donnes.hexpert", category: "coordinator")
     @ObservationIgnored private var environment: [String: String]?
     @ObservationIgnored private var transcript = RollingTranscript()
     @ObservationIgnored private var transcriptModified: Date?

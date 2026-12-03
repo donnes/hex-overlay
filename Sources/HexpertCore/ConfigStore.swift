@@ -9,7 +9,7 @@ public struct ConfigStore: Sendable {
     }
 
     public static let standard = ConfigStore(
-        url: FileManager.default.homeDirectoryForCurrentUser.appending(path: ".config/hex-overlay/config.json"))
+        url: FileManager.default.homeDirectoryForCurrentUser.appending(path: ".config/hexpert/config.json"))
 
     /// Notes agents write for the knowledge base, next to the settings file.
     public var notesFolder: URL { url.deletingLastPathComponent().appending(path: "notes") }
@@ -24,6 +24,27 @@ public struct ConfigStore: Sendable {
     public func load() throws -> OverlayConfig {
         guard exists else { return .defaults(name: OverlayConfig.systemFirstName) }
         return try JSONDecoder().decode(OverlayConfig.self, from: Data(contentsOf: url))
+    }
+
+    /// Moves in the settings folder an earlier version kept at `legacyFolder`, unless this store's folder
+    /// already exists, and repoints knowledge sources that were inside it.
+    public func moveIn(from legacyFolder: URL) throws {
+        let fileManager = FileManager.default
+        let folder = url.deletingLastPathComponent()
+        guard !fileManager.fileExists(atPath: folder.path), fileManager.fileExists(atPath: legacyFolder.path) else { return }
+        try fileManager.createDirectory(at: folder.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fileManager.moveItem(at: legacyFolder, to: folder)
+
+        guard exists else { return }
+        var config = try load()
+        let oldPrefix = SettingsMCP.abbreviated(legacyFolder.standardizedFileURL.path) + "/"
+        let newPrefix = SettingsMCP.abbreviated(folder.standardizedFileURL.path) + "/"
+        let moved = config.knowledge.indices.filter { config.knowledge[$0].path.hasPrefix(oldPrefix) }
+        guard !moved.isEmpty else { return }
+        for index in moved {
+            config.knowledge[index].path = newPrefix + config.knowledge[index].path.dropFirst(oldPrefix.count)
+        }
+        try save(config)
     }
 
     public func save(_ config: OverlayConfig) throws {
