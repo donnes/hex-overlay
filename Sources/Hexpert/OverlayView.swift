@@ -25,10 +25,15 @@ struct OverlayView: View {
         .environment(\.colorScheme, .dark)
     }
 
+    /// Collapsing hides the answers instead of removing them, because resizing the window during
+    /// SwiftUI's animation makes the bar jump. Clicks pass through the transparent area.
     @ViewBuilder private func answers(top: Bool) -> some View {
-        if expanded, coordinator.meeting != nil {
+        if coordinator.meeting != nil {
             AnswerPanel(coordinator: coordinator)
-                .transition(.opacity.combined(with: .offset(y: top ? -6 : 6)))
+                .opacity(expanded ? 1 : 0)
+                .offset(y: expanded ? 0 : top ? -6 : 6)
+                .disabled(!expanded)
+                .accessibilityHidden(!expanded)
         }
     }
 }
