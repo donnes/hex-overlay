@@ -1,19 +1,40 @@
-# Hexpert
+<p align="center">
+  <img src="assets/hexpert-1024.png" alt="Hexpert" width="88" />
+</p>
 
-A macOS overlay that suggests what to say during a call. It reads the live transcript of a meeting Hex is recording, sends the other side's questions to several AI agents in parallel, and shows their answers in a small floating panel that stays out of screen shares.
+<h1 align="center">Hexpert</h1>
+
+<p align="center">
+  <strong>Answers from your own agents while you're on a call.</strong>
+</p>
+
+<p align="center">
+  <img width="688" alt="Hexpert's overlay with Claude's and Codex's answers during a sales call" src="public/hexpert-overlay.png" />
+</p>
+
+Hexpert is a macOS overlay that suggests what to say during a call. It reads the live transcript of a meeting [Hex](https://anoma.ly/hex/) is recording, sends the other side's questions to several AI agents in parallel, and shows their answers in a small floating panel that stays out of screen shares.
 
 The agents run on your own subscriptions through the [Agent Client Protocol](https://agentclientprotocol.com): Claude and Codex out of the box, plus Antigravity, Grok, Gemini CLI, GitHub Copilot, Cursor or any other ACP command.
 
+> [!NOTE]
+> Hexpert is experimental and runs only on macOS for now.
+
 ## Requirements
 
-- macOS 26 and Xcode 26 (Swift 6.2 or later)
+- macOS 26 or later on an Apple silicon Mac
 - [Hex](https://anoma.ly/hex/), installed at `/Applications/Hex.app`
 - Node.js, for the `npx` launchers of the Claude and Codex adapters
 - A signed-in CLI for each agent you want to use, such as `claude` for Claude and `codex login` for Codex
 
 API keys like `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` are removed from the agents' environment, so they use your subscription login instead of billing an API key.
 
+## Install
+
+Download the disk image from the [latest release](https://github.com/donnes/hexpert/releases/latest), open it and drag Hexpert to Applications. Releases are signed and notarized, and Hexpert updates itself from then on.
+
 ## Build and run
+
+Building needs Xcode 26 or later (Swift 6.2).
 
 ```sh
 git clone git@github.com:donnes/hexpert.git
@@ -94,5 +115,5 @@ Leave out the version to release one patch past the last one. The workflow tests
 ```sh
 swift build
 swift test
-swift scripts/make-icon.swift   # regenerates Support/AppIcon.icns
+swift scripts/make-icon.swift   # regenerates Support/AppIcon.icns and assets/hexpert-1024.png
 ```

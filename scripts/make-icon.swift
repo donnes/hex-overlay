@@ -1,4 +1,4 @@
-// Draws the app icon and writes Support/AppIcon.icns.
+// Draws the app icon and writes Support/AppIcon.icns and assets/hexpert-1024.png for the README.
 // Usage: swift scripts/make-icon.swift
 import AppKit
 
@@ -95,3 +95,5 @@ try iconutil.run()
 iconutil.waitUntilExit()
 try FileManager.default.removeItem(at: iconset)
 print(iconutil.terminationStatus == 0 ? "Wrote Support/AppIcon.icns" : "iconutil failed")
+try render(pixels: 1024).write(to: root.appending(path: "assets/hexpert-1024.png"))
+print("Wrote assets/hexpert-1024.png")
