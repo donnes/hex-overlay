@@ -94,7 +94,7 @@ private struct PillBar: View {
         .padding(.leading, 12)
         .padding(.trailing, 6)
         .frame(height: 40)
-        .background(OverlayDragArea())
+        .background(OverlayDragArea(collapsed: !expanded))
         .glass(Capsule())
     }
 

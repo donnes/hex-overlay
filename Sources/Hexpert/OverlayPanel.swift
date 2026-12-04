@@ -82,7 +82,9 @@ final class OverlayPanel: NSPanel {
 
     // MARK: - Dragging
 
-    func drag(from event: NSEvent) {
+    /// `collapsedBar` is the bar's frame in window coordinates while the answers are hidden, so the snap targets
+    /// match what's on screen instead of the whole window.
+    func drag(from event: NSEvent, collapsedBar: NSRect?) {
         let start = NSEvent.mouseLocation
         let origin = frame.origin
         var didMove = false
@@ -97,19 +99,19 @@ final class OverlayPanel: NSPanel {
             didMove = didMove || hypot(now.x - start.x, now.y - start.y) > 3
             guard didMove else { return }
             setFrameOrigin(NSPoint(x: origin.x + now.x - start.x, y: origin.y + now.y - start.y))
-            if let (screen, nearest) = nearestPosition() {
-                guide.show(on: screen, size: frame.size, nearest: nearest, below: self)
+            if let (screen, nearest) = nearestPosition(of: collapsedBar) {
+                guide.show(on: screen, size: frame.size, collapsedBar: collapsedBar, nearest: nearest, below: self)
             }
         }
         dragging = false
         guide.hide()
-        guard didMove, let (screen, nearest) = nearestPosition() else { return }
+        guard didMove, let (screen, nearest) = nearestPosition(of: collapsedBar) else { return }
         screenForPosition = screen
         if nearest == position { snap(animate: true) } else { moved(nearest) }
     }
 
-    private func nearestPosition() -> (NSScreen, OverlayPosition)? {
-        let center = NSPoint(x: frame.midX, y: frame.midY)
+    private func nearestPosition(of collapsedBar: NSRect?) -> (NSScreen, OverlayPosition)? {
+        let center = collapsedBar.map { NSPoint(x: frame.minX + $0.midX, y: frame.minY + $0.midY) } ?? NSPoint(x: frame.midX, y: frame.midY)
         guard let screen = NSScreen.screens.first(where: { $0.frame.contains(center) }) ?? screen ?? NSScreen.main else {
             return nil
         }
@@ -139,13 +141,16 @@ final class OverlayPanel: NSPanel {
 /// The area of the bar that moves the overlay. SwiftUI content doesn't count as window background,
 /// so dragging needs a real view underneath.
 struct OverlayDragArea: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView { DragView() }
-    func updateNSView(_ view: NSView, context: Context) {}
+    let collapsed: Bool
 
-    private final class DragView: NSView {
+    func makeNSView(context: Context) -> DragView { DragView() }
+    func updateNSView(_ view: DragView, context: Context) { view.collapsed = collapsed }
+
+    final class DragView: NSView {
+        var collapsed = false
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
         override func mouseDown(with event: NSEvent) {
-            (window as? OverlayPanel)?.drag(from: event)
+            (window as? OverlayPanel)?.drag(from: event, collapsedBar: collapsed ? convert(bounds, to: nil) : nil)
         }
     }
 }
@@ -174,7 +179,7 @@ private final class SnapGuide: NSPanel {
         contentView = NSHostingView(rootView: SnapGuideView(targets: targets))
     }
 
-    func show(on screen: NSScreen, size: NSSize, nearest: OverlayPosition, below panel: NSWindow) {
+    func show(on screen: NSScreen, size: NSSize, collapsedBar: NSRect?, nearest: OverlayPosition, below panel: NSWindow) {
         let visible = screen.visibleFrame
         if shownFor?.visible != visible || shownFor?.size != size {
             shownFor = (visible, size)
@@ -185,7 +190,11 @@ private final class SnapGuide: NSPanel {
                 let content = CGRect(
                     x: window.minX - visible.minX + margins.leading, y: visible.maxY - window.maxY + margins.top,
                     width: window.width - margins.leading - margins.trailing, height: window.height - margins.top - margins.bottom)
-                return (position, content)
+                guard let bar = collapsedBar else { return (position, content) }
+                let barOutline = CGRect(
+                    x: content.minX + bar.minX - margins.leading, y: position.isTop ? content.minY : content.maxY - bar.height,
+                    width: bar.width, height: bar.height)
+                return (position, barOutline)
             })
         }
         withAnimation(.easeOut(duration: 0.15)) { targets.nearest = nearest }
