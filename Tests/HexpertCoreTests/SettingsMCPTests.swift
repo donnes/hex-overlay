@@ -43,7 +43,7 @@ final class SettingsMCPTests {
     @Test func `a bad setting fails the call and saves nothing`() async throws {
         try store.save(.defaults(name: "Donald"))
 
-        let result = try await call("update_settings", ["facts": "Rate: $120/h", "preset": "sales-call"])
+        let result = try await call("update_settings", ["facts": "Rate: $120/h", "preset": "no-such-preset"])
 
         #expect(result["isError"] == true)
         #expect(try store.load().facts == "")

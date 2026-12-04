@@ -53,7 +53,8 @@ Open Settings from the menu bar icon or the gear on the overlay.
 
 1. **General:** check your name and add a short About You. The overlay uses your name to spot questions meant for you.
 2. **Providers:** run Test on each provider to check that it starts and is signed in. Pick a model and reasoning level, or add another provider under Add Provider.
-3. **Knowledge Base:** pick an instruction preset such as Engineering Interview, add your own instructions, and drop in files or folders (text and PDF) the agents should know, like your resume or notes about the company.
+3. **Presets:** pick the kind of call, such as Team Meeting, One-on-One, Sales Call, Customer Interview, Investor Pitch, Negotiation, Job Interview, Engineering Interview or Hiring Interview, and add your own instructions. You can also switch presets from the overlay during a call.
+4. **Knowledge Base:** drop in files or folders (text and PDF) the agents should know, like your resume or notes about the company, and add quick facts.
 
 ### Set up with an agent
 

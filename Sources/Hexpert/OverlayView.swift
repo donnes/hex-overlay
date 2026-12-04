@@ -167,18 +167,20 @@ private struct PresetMenu: View {
     let coordinator: Coordinator
     @State private var hovering = false
 
+    private var preset: InstructionPreset? { InstructionPreset.named(coordinator.config.preset) }
+
     var body: some View {
         Menu {
             Picker("Preset", selection: coordinator.binding(\.preset)) {
-                Text("No Preset").tag(String?.none)
-                ForEach(InstructionPreset.all) { Text($0.name).tag(String?.some($0.id)) }
+                Label("No Preset", systemImage: "nosign").tag(String?.none)
+                ForEach(InstructionPreset.all) { Label($0.name, systemImage: $0.symbol).tag(String?.some($0.id)) }
             }
             .pickerStyle(.inline)
             .labelsHidden()
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: "text.book.closed")
-                Text(InstructionPreset.named(coordinator.config.preset)?.name ?? "No Preset")
+                Image(systemName: preset?.symbol ?? "text.book.closed")
+                Text(preset?.name ?? "No Preset")
             }
             .padding(.horizontal, 10)
             .frame(height: 28)

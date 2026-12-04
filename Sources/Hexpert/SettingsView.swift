@@ -3,7 +3,7 @@ import HexpertCore
 import SwiftUI
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general, providers, knowledge, history, shortcuts
+    case general, providers, presets, knowledge, history, shortcuts
 
     var id: Self { self }
 
@@ -11,6 +11,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         switch self {
         case .general: "General"
         case .providers: "Providers"
+        case .presets: "Presets"
         case .knowledge: "Knowledge Base"
         case .history: "History"
         case .shortcuts: "Shortcuts"
@@ -21,6 +22,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         switch self {
         case .general: "slider.horizontal.3"
         case .providers: "sparkles"
+        case .presets: "text.book.closed.fill"
         case .knowledge: "book.fill"
         case .history: "clock.fill"
         case .shortcuts: "command"
@@ -31,6 +33,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         switch self {
         case .general: Color(white: 0.56)
         case .providers: Color(red: 0.37, green: 0.36, blue: 0.9)
+        case .presets: Color(red: 0.75, green: 0.35, blue: 0.95)
         case .knowledge: .orange
         case .history: .blue
         case .shortcuts: Color(white: 0.39)
@@ -41,7 +44,8 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         switch self {
         case .general: "name about hex screen sharing spaces suggest automatically"
         case .providers: "claude codex grok gemini antigravity copilot cursor model effort command test agent"
-        case .knowledge: "instructions presets interview memories files folders facts context earlier meetings resume notes"
+        case .presets: (["instructions"] + InstructionPreset.all.map(\.name)).joined(separator: " ")
+        case .knowledge: "memories files folders facts context earlier meetings resume notes"
         case .history: "meetings calls questions answers past previous transcript"
         case .shortcuts: "keyboard hotkey"
         }
@@ -68,6 +72,7 @@ struct SettingsView: View {
                 switch page {
                 case .general: GeneralPage(coordinator: coordinator)
                 case .providers: ProvidersPage(coordinator: coordinator)
+                case .presets: PresetsPage(coordinator: coordinator)
                 case .knowledge: KnowledgePage(coordinator: coordinator)
                 case .history: HistoryPage(agents: coordinator.config.agents)
                 case .shortcuts: ShortcutsPage()
@@ -399,37 +404,27 @@ private struct CustomProviderSheet: View {
     }
 }
 
-// MARK: - Knowledge Base
+// MARK: - Presets
 
-private struct KnowledgePage: View {
+private struct PresetsPage: View {
     let coordinator: Coordinator
-    @State private var dropping = false
     @State private var showPreset = false
-
-    static let budget = 120_000
-    static let palette: [Color] = [
-        Color(red: 0.75, green: 0.35, blue: 0.95), Color(red: 1, green: 0.27, blue: 0.23), Color(red: 0.04, green: 0.52, blue: 1),
-        Color(red: 0.39, green: 0.82, blue: 1), .orange, Color(red: 0.19, green: 0.69, blue: 0.78), .yellow, .pink,
-    ]
-    static let factsColor = Color(red: 0.19, green: 0.82, blue: 0.35)
-    static let instructionsColor = Color(red: 0.37, green: 0.36, blue: 0.9)
 
     var body: some View {
         Form {
             Section {
-                meter
-            } footer: {
-                if coordinator.meeting != nil {
-                    Text("Sources and quick facts reach providers when the next meeting starts.")
+                PresetRow(
+                    name: "No Preset", summary: "Only your own instructions", symbol: "nosign", color: Color(white: 0.56),
+                    selected: coordinator.config.preset == nil
+                ) { coordinator.update { $0.preset = nil } }
+                ForEach(InstructionPreset.all) { preset in
+                    PresetRow(
+                        name: preset.name, summary: preset.summary, symbol: preset.symbol, color: color(preset),
+                        selected: coordinator.config.preset == preset.id
+                    ) { coordinator.update { $0.preset = preset.id } }
                 }
             }
             Section("Instructions") {
-                Picker(selection: coordinator.binding(\.preset)) {
-                    Text("None").tag(String?.none)
-                    ForEach(InstructionPreset.all) { Text($0.name).tag(String?.some($0.id)) }
-                } label: {
-                    RowLabel("Preset")
-                }
                 if let preset = InstructionPreset.named(coordinator.config.preset) {
                     DisclosureGroup(isExpanded: $showPreset) {
                         PresetText(markdown: preset.instructions).padding(.top, 6)
@@ -448,6 +443,67 @@ private struct KnowledgePage: View {
                         .scrollContentBackground(.hidden)
                         .padding(6)
                         .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 6))
+                }
+            }
+        }
+        .onChange(of: coordinator.config.preset) { showPreset = false }
+    }
+
+    private func color(_ preset: InstructionPreset) -> Color {
+        let index = InstructionPreset.all.firstIndex(of: preset) ?? 0
+        return KnowledgePage.palette[index % KnowledgePage.palette.count]
+    }
+}
+
+private struct PresetRow: View {
+    let name: String
+    let summary: String
+    let symbol: String
+    let color: Color
+    let selected: Bool
+    let select: () -> Void
+
+    var body: some View {
+        Button(action: select) {
+            HStack(spacing: 12) {
+                SettingsTile(symbol: symbol, color: color, size: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name).fontWeight(.semibold)
+                    Text(summary).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                if selected {
+                    Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(.tint)
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+// MARK: - Knowledge Base
+
+private struct KnowledgePage: View {
+    let coordinator: Coordinator
+    @State private var dropping = false
+
+    static let budget = 120_000
+    static let palette: [Color] = [
+        Color(red: 0.75, green: 0.35, blue: 0.95), Color(red: 1, green: 0.27, blue: 0.23), Color(red: 0.04, green: 0.52, blue: 1),
+        Color(red: 0.39, green: 0.82, blue: 1), .orange, Color(red: 0.19, green: 0.69, blue: 0.78), .yellow, .pink,
+    ]
+    static let factsColor = Color(red: 0.19, green: 0.82, blue: 0.35)
+    static let instructionsColor = Color(red: 0.37, green: 0.36, blue: 0.9)
+
+    var body: some View {
+        Form {
+            Section {
+                meter
+            } footer: {
+                if coordinator.meeting != nil {
+                    Text("Sources and quick facts reach providers when the next meeting starts.")
                 }
             }
             Section {
